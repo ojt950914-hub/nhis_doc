@@ -109,29 +109,29 @@ def _bf_xml(bf_id: int, left=("NONE", "0.1 mm", "#000000"), right=("NONE", "0.1 
 def _build_borderfills_xml():
     """공단 표·제목박스·요약박스·시행공문·보도자료 전용 BorderFill 일괄 생성."""
     N = ("NONE", "0.1 mm", "#000000")
-    S1 = ("SOLID", "0.12 mm", "#000000")
-    S4 = ("SOLID", "0.4 mm", "#000000")
-    S7N = ("SOLID", "0.7 mm", "#1F3A5F")
-    DB = ("DOUBLE_SLIM", "0.7 mm", "#000000")
-    G = "#F2F2F2"
-    HI = "#F8FAFC"
+    S1 = ("SOLID", "0.12 mm", "#CBD5E1")
+    S4 = ("SOLID", "0.5 mm", "#0F3D6E")
+    S7N = ("SOLID", "0.7 mm", "#0F3D6E")
+    DB = ("DOUBLE_SLIM", "0.7 mm", "#0F3D6E")
+    G = "#EDF3F9"
+    HI = "#F6F9FC"
 
     specs = [
         ("none", N, N, N, N, None),               # 1
         ("plain", N, N, N, N, "none"),            # 2
         ("tbl_frame", N, N, N, N, None),          # 3
-        # 공단 원형 3행 제목박스 (상단 이중 장식선 - 흰 배경 제목 - 하단 이중 장식선)
-        ("title_top", N, N, ("SOLID", "0.7 mm", "#1F3A5F"), ("SOLID", "0.12 mm", "#94A3B8"), "#F4F7FA"),
-        ("title_mid", N, N, N, N, "#FFFFFF"),
-        ("title_bot", N, N, ("SOLID", "0.12 mm", "#94A3B8"), ("SOLID", "0.7 mm", "#1F3A5F"), "#F4F7FA"),
-        # 1단 헤더 (상 0.4mm, 하 이중선 0.7mm, #F2F2F2)
-        ("h_l", N, S1, S4, DB, G),
-        ("h_m", S1, S1, S4, DB, G),
-        ("h_r", S1, N, S4, DB, G),
-        # 2단 헤더 윗줄 (상 0.4mm, 하 0.12mm, #F2F2F2)
-        ("ht_l", N, S1, S4, S1, G),
-        ("ht_m", S1, S1, S4, S1, G),
-        ("ht_r", S1, N, S4, S1, G),
+        # 공단 세련형 3행 제목박스 (딥네이비 1.0mm 외곽선 + 연블루 띠 + 소프트 배경 제목)
+        ("title_top", N, N, ("SOLID", "1.0 mm", "#0F3D6E"), ("SOLID", "0.12 mm", "#CBD5E1"), "#EDF3F9"),
+        ("title_mid", N, N, N, N, "#F8FAFD"),
+        ("title_bot", N, N, ("SOLID", "0.12 mm", "#CBD5E1"), ("SOLID", "1.0 mm", "#0F3D6E"), "#EDF3F9"),
+        # 1단 헤더 (상 0.7mm 네이비, 하 이중선 0.7mm 네이비, #EDF3F9)
+        ("h_l", N, S1, S7N, DB, G),
+        ("h_m", S1, S1, S7N, DB, G),
+        ("h_r", S1, N, S7N, DB, G),
+        # 2단 헤더 윗줄 (상 0.7mm 네이비, 하 0.12mm, #EDF3F9)
+        ("ht_l", N, S1, S7N, S1, G),
+        ("ht_m", S1, S1, S7N, S1, G),
+        ("ht_r", S1, N, S7N, S1, G),
         # 2단 헤더 아랫줄 (상 0.12mm, 하 이중선 0.7mm, #F2F2F2)
         ("hb_l", N, S1, S1, DB, G),
         ("hb_m", S1, S1, S1, DB, G),
@@ -161,9 +161,9 @@ def _build_borderfills_xml():
         ("o_l", N, S1, DB, S4, None),
         ("o_m", S1, S1, DB, S4, None),
         ("o_r", S1, N, DB, S4, None),
-        # ◈ 요약 박스
-        ("box", ("SOLID", "0.25 mm", "#64748B"), ("SOLID", "0.25 mm", "#64748B"),
-         ("SOLID", "0.25 mm", "#64748B"), ("SOLID", "0.25 mm", "#64748B"), "#F8FAFC"),
+        # ◈ 요약 박스 (좌측 1.5mm 딥네이비 강조바 + 연한 아이스블루 배경)
+        ("box", ("SOLID", "1.5 mm", "#0F3D6E"), ("SOLID", "0.12 mm", "#CBD5E1"),
+         ("SOLID", "0.12 mm", "#CBD5E1"), ("SOLID", "0.12 mm", "#CBD5E1"), "#F5F8FC"),
         # 붙임 헤더
         ("att_l", ("SOLID", "0.4 mm", "#1F3A5F"), ("SOLID", "0.12 mm", "#1F3A5F"),
          ("SOLID", "0.4 mm", "#1F3A5F"), ("SOLID", "0.4 mm", "#1F3A5F"), "#EDF2F7"),
@@ -221,15 +221,15 @@ def _build_charprops_xml(style: str):
     note_h = 1100 if style == "official" else (1150 if style == "press" else 1300)
     specs = [
         ("default", 1000, "0", None, None, False, 0, "#000000", 0),
-        ("title", 2000, "3", None, None, False, 0, "#000000", 0),           # HY헤드라인M 20pt
-        ("h1", 1500, "2", None, None, False, 0, "#000000", 0),              # HY울릉도M 15pt
-        ("body", body_h, "1", "6", "7", False, -2, "#000000", 1),           # 휴먼명조+HCI Poppy+한양신명조
-        ("h2_b", body_h, "1", "6", "7", True, -2, "#000000", 1),            # 굵은 본문
-        ("sub", sub_h, "1", "6", "7", False, -2, "#000000", 1),             # … 부연 2pt 축소
-        ("note", note_h, "4", None, None, False, -2, "#000000", 0),         # 한양중고딕 13pt (요약박스/주석)
-        ("note_b", note_h, "4", None, None, True, -2, "#000000", 0),        # 한양중고딕 13pt 굵게
-        ("tbl_h", 1100, "5", None, None, True, 0, "#000000", 0),            # 맑은 고딕 11pt 굵게
-        ("tbl_b", 1100, "5", None, None, False, 0, "#000000", 0),           # 맑은 고딕 11pt
+        ("title", 2000, "3", None, None, False, 0, "#0A2540", 0),           # HY헤드라인M 20pt (딥네이비)
+        ("h1", 1500, "2", None, None, False, 0, "#0F3D6E", 0),              # HY울릉도M 15pt (딥네이비)
+        ("body", body_h, "1", "6", "7", False, -2, "#111827", 1),           # 휴먼명조+HCI Poppy+한양신명조
+        ("h2_b", body_h, "1", "6", "7", True, -2, "#0A2540", 1),            # 굵은 본문
+        ("sub", sub_h, "1", "6", "7", False, -2, "#334155", 1),             # … 부연 2pt 축소
+        ("note", note_h, "4", None, None, False, -2, "#334155", 0),         # 한양중고딕 13pt (요약박스/주석)
+        ("note_b", note_h, "4", None, None, True, -2, "#0F3D6E", 0),        # 한양중고딕 13pt 굵게 (딥네이비)
+        ("tbl_h", 1100, "5", None, None, True, 0, "#0F3D6E", 0),            # 맑은 고딕 11pt 굵게 (딥네이비)
+        ("tbl_b", 1100, "5", None, None, False, 0, "#1E293B", 0),           # 맑은 고딕 11pt
         ("gap_sm", 500, "1", "6", "7", False, 0, "#000000", 0),             # 5pt 작은 빈줄
         ("gap_lg", 1200, "1", "6", "7", False, 0, "#000000", 0),            # 12pt 큰 빈줄
         ("off_org", 2000, "3", None, None, False, 0, "#1F3A5F", 0),         # 시행공문 기관명

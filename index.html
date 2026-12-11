@@ -246,15 +246,15 @@ function buildHeader(style) {
   }
   ff += `</hh:fontfaces>`;
 
-  const N=["NONE","0.1 mm","#000000"], S1=["SOLID","0.12 mm","#000000"], S4=["SOLID","0.4 mm","#000000"],
-        S7N=["SOLID","0.7 mm","#1F3A5F"], DB=["DOUBLE_SLIM","0.7 mm","#000000"], G="#F2F2F2", HI="#F8FAFC";
+  const N=["NONE","0.1 mm","#000000"], S1=["SOLID","0.12 mm","#CBD5E1"], S4=["SOLID","0.5 mm","#0F3D6E"],
+        S7N=["SOLID","0.7 mm","#0F3D6E"], DB=["DOUBLE_SLIM","0.7 mm","#0F3D6E"], G="#EDF3F9", HI="#F6F9FC";
   const bfSpecs = [
     ["none",N,N,N,N,null],["plain",N,N,N,N,"none"],["tbl_frame",N,N,N,N,null],
-    ["title_top",N,N,["SOLID","0.7 mm","#1F3A5F"],["SOLID","0.12 mm","#94A3B8"],"#F4F7FA"],
-    ["title_mid",N,N,N,N,"#FFFFFF"],
-    ["title_bot",N,N,["SOLID","0.12 mm","#94A3B8"],["SOLID","0.7 mm","#1F3A5F"],"#F4F7FA"],
-    ["h_l",N,S1,S4,DB,G],["h_m",S1,S1,S4,DB,G],["h_r",S1,N,S4,DB,G],
-    ["ht_l",N,S1,S4,S1,G],["ht_m",S1,S1,S4,S1,G],["ht_r",S1,N,S4,S1,G],
+    ["title_top",N,N,["SOLID","1.0 mm","#0F3D6E"],["SOLID","0.12 mm","#CBD5E1"],"#EDF3F9"],
+    ["title_mid",N,N,N,N,"#F8FAFD"],
+    ["title_bot",N,N,["SOLID","0.12 mm","#CBD5E1"],["SOLID","1.0 mm","#0F3D6E"],"#EDF3F9"],
+    ["h_l",N,S1,S7N,DB,G],["h_m",S1,S1,S7N,DB,G],["h_r",S1,N,S7N,DB,G],
+    ["ht_l",N,S1,S7N,S1,G],["ht_m",S1,S1,S7N,S1,G],["ht_r",S1,N,S7N,S1,G],
     ["hb_l",N,S1,S1,DB,G],["hb_m",S1,S1,S1,DB,G],["hb_r",S1,N,S1,DB,G],
     ["r1_l",N,S1,DB,S1,null],["r1_m",S1,S1,DB,S1,null],["r1_r",S1,N,DB,S1,null],
     ["r1h_l",N,S1,DB,S1,HI],["r1h_m",S1,S1,DB,S1,HI],["r1h_r",S1,N,DB,S1,HI],
@@ -263,7 +263,7 @@ function buildHeader(style) {
     ["l_l",N,S1,S1,S4,null],["l_m",S1,S1,S1,S4,null],["l_r",S1,N,S1,S4,null],
     ["lh_l",N,S1,S1,S4,HI],["lh_m",S1,S1,S1,S4,HI],["lh_r",S1,N,S1,S4,HI],
     ["o_l",N,S1,DB,S4,null],["o_m",S1,S1,DB,S4,null],["o_r",S1,N,DB,S4,null],
-    ["box",["SOLID","0.25 mm","#64748B"],["SOLID","0.25 mm","#64748B"],["SOLID","0.25 mm","#64748B"],["SOLID","0.25 mm","#64748B"],"#F8FAFC"],
+    ["box",["SOLID","1.5 mm","#0F3D6E"],["SOLID","0.12 mm","#CBD5E1"],["SOLID","0.12 mm","#CBD5E1"],["SOLID","0.12 mm","#CBD5E1"],"#F5F8FC"],
     ["att_l",["SOLID","0.4 mm","#1F3A5F"],["SOLID","0.12 mm","#1F3A5F"],["SOLID","0.4 mm","#1F3A5F"],["SOLID","0.4 mm","#1F3A5F"],"#EDF2F7"],
     ["att_r",["SOLID","0.12 mm","#1F3A5F"],["SOLID","0.4 mm","#1F3A5F"],["SOLID","0.4 mm","#1F3A5F"],["SOLID","0.4 mm","#1F3A5F"],"#FFFFFF"],
     ["off_div",N,N,N,S7N,null],
@@ -288,15 +288,15 @@ function buildHeader(style) {
   const noteH = style === "official" ? 1100 : (style === "press" ? 1150 : 1300);
   const csSpecs = [
     ["default",1000,"0",null,null,false,0,"#000000",0],
-    ["title",2000,"3",null,null,false,0,"#000000",0],
-    ["h1",1500,"2",null,null,false,0,"#000000",0],
-    ["body",bodyH,"1","6","7",false,-2,"#000000",1],
-    ["h2_b",bodyH,"1","6","7",true,-2,"#000000",1],
-    ["sub",subH,"1","6","7",false,-2,"#000000",1],
-    ["note",noteH,"4",null,null,false,-2,"#000000",0],
-    ["note_b",noteH,"4",null,null,true,-2,"#000000",0],
-    ["tbl_h",1100,"5",null,null,true,0,"#000000",0],
-    ["tbl_b",1100,"5",null,null,false,0,"#000000",0],
+    ["title",2000,"3",null,null,false,0,"#0A2540",0],
+    ["h1",1500,"2",null,null,false,0,"#0F3D6E",0],
+    ["body",bodyH,"1","6","7",false,-2,"#111827",1],
+    ["h2_b",bodyH,"1","6","7",true,-2,"#0A2540",1],
+    ["sub",subH,"1","6","7",false,-2,"#334155",1],
+    ["note",noteH,"4",null,null,false,-2,"#334155",0],
+    ["note_b",noteH,"4",null,null,true,-2,"#0F3D6E",0],
+    ["tbl_h",1100,"5",null,null,true,0,"#0F3D6E",0],
+    ["tbl_b",1100,"5",null,null,false,0,"#1E293B",0],
     ["gap_sm",500,"1","6","7",false,0,"#000000",0],
     ["gap_lg",1200,"1","6","7",false,0,"#000000",0],
     ["off_org",2000,"3",null,null,false,0,"#1F3A5F",0],
