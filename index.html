@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>공공기관 공문서 HWPX 변환기 (브라우저 로컬 전용)</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: 'Malgun Gothic', '맑은 고딕', -apple-system, sans-serif;
+  background: #F4F7FB;
+  color: #1E293B;
+  min-height: 100vh;
+}
+header {
+  background: linear-gradient(135deg, #16325C 0%, #0072B5 100%);
+  color: #FFFFFF;
+  padding: 18px 28px;
+  display: flex; align-items: center; justify-content: space-between;
+  flex-wrap: wrap; gap: 12px;
+}
+header h1 { font-size: 19px; font-weight: 800; letter-spacing: -0.02em; }
+.badge {
+  font-size: 11.5px; font-weight: 700;
+  background: rgba(255,255,255,0.18);
+  padding: 5px 12px; border-radius: 999px;
+}
+main {
+  max-width: 1280px; margin: 20px auto; padding: 0 20px 28px 20px;
+  display: grid; grid-template-columns: 1.35fr 0.85fr; gap: 18px;
+}
+@media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+.card {
+  background: #FFFFFF; border-radius: 12px;
+  border: 1px solid #DCE5F2;
+  box-shadow: 0 4px 14px rgba(15, 41, 74, 0.05);
+  padding: 18px 20px;
+  display: flex; flex-direction: column; gap: 12px;
+}
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+label { font-size: 12.5px; font-weight: 700; color: #334155; }
+select, input[type="text"] {
+  font-family: inherit; font-size: 13px;
+  padding: 7px 10px; border: 1px solid #CBD5E1; border-radius: 7px;
+  background: #FFFFFF; color: #0F172A;
+}
+textarea {
+  width: 100%; min-height: 460px; resize: vertical;
+  font-family: 'D2Coding', 'Consolas', 'Malgun Gothic', monospace;
+  font-size: 13px; line-height: 1.6;
+  padding: 13px 14px; border: 1px solid #CBD5E1; border-radius: 9px;
+  background: #FAFBFD; color: #0F172A;
+}
+textarea:focus { outline: none; border-color: #0072B5; background: #FFFFFF; }
+.btn {
+  font-family: inherit; font-size: 13px; font-weight: 700;
+  padding: 9px 16px; border-radius: 8px; border: none; cursor: pointer;
+  transition: opacity 0.15s;
+}
+.btn:hover { opacity: 0.9; }
+.btn-primary { background: #0072B5; color: #FFFFFF; }
+.btn-sub { background: #EEF4FA; color: #16325C; border: 1px solid #C8D8EC; font-size: 12px; padding: 6px 11px; }
+.sec-title { font-size: 14px; font-weight: 800; color: #0F294A; border-bottom: 2px solid #E2ECF5; padding-bottom: 7px; }
+.check-box {
+  background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 8px;
+  padding: 12px 14px; font-size: 12.5px; line-height: 1.6;
+}
+.ok { color: #15803D; font-weight: 700; }
+.warn { color: #B45309; font-weight: 700; }
+.info { color: #0369A1; font-size: 12px; margin-top: 6px; }
+.hint { font-size: 12px; color: #64748B; line-height: 1.55; }
+.file-row {
+  background: #F4F8FC; border: 1px dashed #93B4D8; border-radius: 8px;
+  padding: 10px 12px; font-size: 12px; color: #334155;
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>공공기관 공문서 · 보고서 HWPX 변환기</h1>
+  <div class="badge">100% 브라우저 로컬 처리 · 외부 서버 전송 0건</div>
+</header>
+
+<main>
+  <section class="card">
+    <div class="row" style="justify-content:space-between;">
+      <div class="row">
+        <label for="styleSel">문서 스타일</label>
+        <select id="styleSel">
+          <option value="plan">추진계획(안) · 검토 · 1쪽 요약</option>
+          <option value="result">결과보고 · 점검보고</option>
+          <option value="meeting">회의 · 협의체 결과보고</option>
+          <option value="official">시행공문 (별지 제1호 12pt)</option>
+          <option value="press">보도자료 (13pt 기사형)</option>
+        </select>
+        <label for="fileName">파일명</label>
+        <input id="fileName" type="text" value="공공기관_보고서_초안.hwpx" style="width:210px;">
+      </div>
+      <div class="row">
+        <button class="btn btn-sub" type="button" onclick="loadSample('plan')">계획안 예시</button>
+        <button class="btn btn-sub" type="button" onclick="loadSample('official')">시행공문 예시</button>
+        <button class="btn btn-sub" type="button" onclick="loadSample('press')">보도자료 예시</button>
+      </div>
+    </div>
+
+    <textarea id="mdInput" placeholder="웹 Gemini / ChatGPT / Claude에서 생성한 마크다운 초안을 여기에 붙여넣으세요..."></textarea>
+
+    <div class="file-row">
+      <div>
+        <strong>도식·차트 PNG 첨부 (선택, 로컬 브라우저 내 처리)</strong>:
+        마크다운에 <code>![도식](파일명.png)</code>를 넣은 경우 해당 PNG를 선택하면 HWPX 안에 자동 삽입됩니다.
+      </div>
+      <input id="imgFiles" type="file" accept="image/png" multiple>
+    </div>
+
+    <div class="row" style="justify-content:flex-end;">
+      <button id="btnBuild" class="btn btn-primary" type="button" onclick="buildAndDownload()">HWPX 파일 생성 및 다운로드</button>
+    </div>
+  </section>
+
+  <aside class="card">
+    <div class="sec-title">실시간 공문 표기 · 초안 점검</div>
+    <div id="checkOut" class="check-box">마크다운을 입력하면 자동으로 점검합니다.</div>
+
+    <div class="sec-title" style="margin-top:6px;">지원 문법 요약</div>
+    <div class="hint">
+      • <code># 제목</code> — 상단 제목박스(HY헤드라인M 20pt)<br>
+      • <code>## □ 대항목</code> — HY울릉도M 15pt (쪽 하단 고립 방지)<br>
+      • <code>### ○ (키워드) 본문 … 부연</code> — 휴먼명조 15pt + 부연 13pt<br>
+      • <code>- 세부항목</code> / <code>※ 주석</code> — 자동 내어쓰기<br>
+      • <code>&gt; 요약 제목</code> — <code>◈</code> 강조 박스 (13pt 한양중고딕)<br>
+      • <code>&lt;표 1&gt; 제목</code> + <code>(단위: 명, %)</code> — 표 캡션·우측 단위<br>
+      • 표 병합: 가로 <code>&lt;&lt;</code>, 세로 <code>^^</code> (2단 헤더 이중선 자동 적용)<br>
+      • 시행공문: <code>@수신:</code>, <code>@경유:</code>, <code>1.</code>, <code>가.</code>, <code>붙임  1.</code>, <code>끝.</code><br>
+      • 보도자료: <code>@보도시점:</code>, <code>@담당:</code>, <code>@문의:</code>, <code>▪ 소제목</code>
+    </div>
+  </aside>
+</main>
+
+<script>
+// ── 순수 Vanilla JS 무압축 ZIP 생성기 (외부 CDN 의존성 0건) ──
+const CRC_TABLE = (() => {
+  const t = new Uint32Array(256);
+  for (let i = 0; i < 256; i++) {
+    let c = i;
+    for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+    t[i] = c >>> 0;
+  }
+  return t;
+})();
+function crc32(bytes) {
+  let c = 0xFFFFFFFF;
+  for (let i = 0; i < bytes.length; i++) c = CRC_TABLE[(c ^ bytes[i]) & 0xFF] ^ (c >>> 8);
+  return (c ^ 0xFFFFFFFF) >>> 0;
+}
+function makeZip(entries) {
+  // entries: [{name: string, data: Uint8Array}]
+  const enc = new TextEncoder();
+  const locals = [];
+  const centrals = [];
+  let offset = 0;
+  for (const e of entries) {
+    const nb = enc.encode(e.name);
+    const db = e.data;
+    const crc = crc32(db);
+    const lh = new Uint8Array(30 + nb.length);
+    const lv = new DataView(lh.buffer);
+    lv.setUint32(0, 0x04034b50, true);
+    lv.setUint16(4, 20, true);
+    lv.setUint16(6, 0x0800, true); // UTF-8
+    lv.setUint16(8, 0, true);      // STORED
+    lv.setUint32(14, crc, true);
+    lv.setUint32(18, db.length, true);
+    lv.setUint32(22, db.length, true);
+    lv.setUint16(26, nb.length, true);
+    lh.set(nb, 30);
+    locals.push(lh, db);
+
+    const ch = new Uint8Array(46 + nb.length);
+    const cv = new DataView(ch.buffer);
+    cv.setUint32(0, 0x02014b50, true);
+    cv.setUint16(4, 20, true);
+    cv.setUint16(6, 20, true);
+    cv.setUint16(8, 0x0800, true);
+    cv.setUint16(10, 0, true);
+    cv.setUint32(16, crc, true);
+    cv.setUint32(20, db.length, true);
+    cv.setUint32(24, db.length, true);
+    cv.setUint16(28, nb.length, true);
+    cv.setUint32(42, offset, true);
+    ch.set(nb, 46);
+    centrals.push(ch);
+    offset += lh.length + db.length;
+  }
+  const cdSize = centrals.reduce((a, b) => a + b.length, 0);
+  const eocd = new Uint8Array(22);
+  const ev = new DataView(eocd.buffer);
+  ev.setUint32(0, 0x06054b50, true);
+  ev.setUint16(8, entries.length, true);
+  ev.setUint16(10, entries.length, true);
+  ev.setUint32(12, cdSize, true);
+  ev.setUint32(16, offset, true);
+  return new Blob([...locals, ...centrals, eocd], { type: "application/hwp+zip" });
+}
+
+// ── KS X 6101 HWPX 빌더 (hwpx_doc_tool.py와 100% 동일 규격) ──
+const NS_DECL =
+  'xmlns:ha="http://www.hancom.co.kr/hwpml/2011/app" ' +
+  'xmlns:hp="http://www.hancom.co.kr/hwpml/2011/paragraph" ' +
+  'xmlns:hp10="http://www.hancom.co.kr/hwpml/2016/paragraph" ' +
+  'xmlns:hs="http://www.hancom.co.kr/hwpml/2011/section" ' +
+  'xmlns:hc="http://www.hancom.co.kr/hwpml/2011/core" ' +
+  'xmlns:hh="http://www.hancom.co.kr/hwpml/2011/head" ' +
+  'xmlns:hhs="http://www.hancom.co.kr/hwpml/2011/history" ' +
+  'xmlns:hm="http://www.hancom.co.kr/hwpml/2011/master-page" ' +
+  'xmlns:hpf="http://www.hancom.co.kr/schema/2011/hpf" ' +
+  'xmlns:dc="http://purl.org/dc/elements/1.1/" ' +
+  'xmlns:opf="http://www.idpf.org/2007/opf/" ' +
+  'xmlns:hwpunitchar="http://www.hancom.co.kr/hwpml/2016/HwpUnitChar" ' +
+  'xmlns:config="urn:oasis:names:tc:opendocument:xmlns:config:1.0"';
+const BODY_W = 47638;
+const FONTS = [
+  ["0","함초롬바탕","TTF"],["1","휴먼명조","TTF"],["2","HY울릉도M","TTF"],["3","HY헤드라인M","TTF"],
+  ["4","한양중고딕","HFT"],["5","맑은 고딕","TTF"],["6","HCI Poppy","HFT"],["7","한양신명조","HFT"]
+];
+const xesc = s => String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+const stripMd = s => String(s).replace(/\*\*(.+?)\*\*/g,"$1").trim();
+
+function buildHeader(style) {
+  const langs = ["HANGUL","LATIN","HANJA","JAPANESE","OTHER","SYMBOL","USER"];
+  let ff = `<hh:fontfaces itemCnt="${langs.length}">`;
+  for (const l of langs) {
+    ff += `<hh:fontface lang="${l}" fontCnt="${FONTS.length}">`;
+    for (const [id, face, tp] of FONTS) {
+      ff += `<hh:font id="${id}" face="${face}" type="${tp}" isEmbedded="0"><hh:typeInfo familyType="FCAT_MYUNGJO" weight="6" proportion="4" contrast="0" strokeVariation="1" armStyle="1" letterform="1" midline="1" xHeight="1"/></hh:font>`;
+    }
+    ff += `</hh:fontface>`;
+  }
+  ff += `</hh:fontfaces>`;
+
+  const N=["NONE","0.1 mm","#000000"], S1=["SOLID","0.12 mm","#000000"], S4=["SOLID","0.4 mm","#000000"],
+        S7N=["SOLID","0.7 mm","#1F3A5F"], DB=["DOUBLE_SLIM","0.7 mm","#000000"], G="#F2F2F2", HI="#F8FAFC";
+  const bfSpecs = [
+    ["none",N,N,N,N,null],["plain",N,N,N,N,"none"],["tbl_frame",N,N,N,N,null],
+    ["title_box",N,N,["SOLID","0.5 mm","#1F3A5F"],["SOLID","0.5 mm","#1F3A5F"],"#F4F7FA"],
+    ["h_l",N,S1,S4,DB,G],["h_m",S1,S1,S4,DB,G],["h_r",S1,N,S4,DB,G],
+    ["ht_l",N,S1,S4,S1,G],["ht_m",S1,S1,S4,S1,G],["ht_r",S1,N,S4,S1,G],
+    ["hb_l",N,S1,S1,DB,G],["hb_m",S1,S1,S1,DB,G],["hb_r",S1,N,S1,DB,G],
+    ["r1_l",N,S1,DB,S1,null],["r1_m",S1,S1,DB,S1,null],["r1_r",S1,N,DB,S1,null],
+    ["r1h_l",N,S1,DB,S1,HI],["r1h_m",S1,S1,DB,S1,HI],["r1h_r",S1,N,DB,S1,HI],
+    ["d_l",N,S1,S1,S1,null],["d_m",S1,S1,S1,S1,null],["d_r",S1,N,S1,S1,null],
+    ["dh_l",N,S1,S1,S1,HI],["dh_m",S1,S1,S1,S1,HI],["dh_r",S1,N,S1,S1,HI],
+    ["l_l",N,S1,S1,S4,null],["l_m",S1,S1,S1,S4,null],["l_r",S1,N,S1,S4,null],
+    ["lh_l",N,S1,S1,S4,HI],["lh_m",S1,S1,S1,S4,HI],["lh_r",S1,N,S1,S4,HI],
+    ["o_l",N,S1,DB,S4,null],["o_m",S1,S1,DB,S4,null],["o_r",S1,N,DB,S4,null],
+    ["box",["SOLID","0.25 mm","#64748B"],["SOLID","0.25 mm","#64748B"],["SOLID","0.25 mm","#64748B"],["SOLID","0.25 mm","#64748B"],"#F8FAFC"],
+    ["att_l",["SOLID","0.4 mm","#1F3A5F"],["SOLID","0.12 mm","#1F3A5F"],["SOLID","0.4 mm","#1F3A5F"],["SOLID","0.4 mm","#1F3A5F"],"#EDF2F7"],
+    ["att_r",["SOLID","0.12 mm","#1F3A5F"],["SOLID","0.4 mm","#1F3A5F"],["SOLID","0.4 mm","#1F3A5F"],["SOLID","0.4 mm","#1F3A5F"],"#FFFFFF"],
+    ["off_div",N,N,N,S7N,null],
+    ["off_appr",N,N,["SOLID","0.12 mm","#94A3B8"],["SOLID","0.12 mm","#94A3B8"],null],
+    ["off_foot",N,N,["SOLID","0.4 mm","#475569"],N,"#F8F9FA"],
+    ["pr_badge",["SOLID","0.4 mm","#0072B5"],["SOLID","0.12 mm","#0072B5"],["SOLID","0.4 mm","#0072B5"],["SOLID","0.4 mm","#0072B5"],"#0072B5"],
+    ["pr_lbl",["SOLID","0.12 mm","#CBD5E1"],["SOLID","0.12 mm","#CBD5E1"],["SOLID","0.12 mm","#CBD5E1"],["SOLID","0.12 mm","#CBD5E1"],"#EFF5FA"],
+    ["pr_val",["SOLID","0.12 mm","#CBD5E1"],["SOLID","0.12 mm","#CBD5E1"],["SOLID","0.12 mm","#CBD5E1"],["SOLID","0.12 mm","#CBD5E1"],"#FFFFFF"],
+    ["pr_hl",N,N,["SOLID","0.5 mm","#1F3A5F"],["SOLID","0.5 mm","#1F3A5F"],"#F8FAFC"]
+  ];
+  const BF = {};
+  let bfXml = `<hh:borderFills itemCnt="${bfSpecs.length}">`;
+  bfSpecs.forEach(([k,l,r,t,b,fl], idx) => {
+    const id = String(idx + 1); BF[k] = id;
+    const fXml = fl ? `<hc:fillBrush><hc:winBrush faceColor="${fl}" hatchColor="#999999" alpha="0"/></hc:fillBrush>` : "";
+    bfXml += `<hh:borderFill id="${id}" threeD="0" shadow="0" centerLine="NONE" breakCellSeparateLine="0"><hh:slash type="NONE" Crooked="0" isCounter="0"/><hh:backSlash type="NONE" Crooked="0" isCounter="0"/><hh:leftBorder type="${l[0]}" width="${l[1]}" color="${l[2]}"/><hh:rightBorder type="${r[0]}" width="${r[1]}" color="${r[2]}"/><hh:topBorder type="${t[0]}" width="${t[1]}" color="${t[2]}"/><hh:bottomBorder type="${b[0]}" width="${b[1]}" color="${b[2]}"/><hh:diagonal type="SOLID" width="0.1 mm" color="#000000"/>${fXml}</hh:borderFill>`;
+  });
+  bfXml += `</hh:borderFills>`;
+
+  const bodyH = style === "official" ? 1200 : (style === "press" ? 1300 : 1500);
+  const subH = bodyH - 200;
+  const noteH = style === "official" ? 1100 : (style === "press" ? 1150 : 1300);
+  const csSpecs = [
+    ["default",1000,"0",null,null,false,0,"#000000",0],
+    ["title",2000,"3",null,null,false,0,"#000000",0],
+    ["h1",1500,"2",null,null,false,0,"#000000",0],
+    ["body",bodyH,"1","6","7",false,-2,"#000000",1],
+    ["h2_b",bodyH,"1","6","7",true,-2,"#000000",1],
+    ["sub",subH,"1","6","7",false,-2,"#000000",1],
+    ["note",noteH,"4",null,null,false,-2,"#000000",0],
+    ["note_b",noteH,"4",null,null,true,-2,"#000000",0],
+    ["tbl_h",1100,"5",null,null,true,0,"#000000",0],
+    ["tbl_b",1100,"5",null,null,false,0,"#000000",0],
+    ["gap_sm",500,"1","6","7",false,0,"#000000",0],
+    ["gap_lg",1200,"1","6","7",false,0,"#000000",0],
+    ["off_org",2000,"3",null,null,false,0,"#1F3A5F",0],
+    ["off_sign",1800,"1","6","7",true,0,"#000000",0],
+    ["off_appr",950,"5",null,null,false,0,"#222222",0],
+    ["off_foot",900,"5",null,null,false,0,"#444444",0],
+    ["pr_badge_t",1800,"3",null,null,false,0,"#FFFFFF",0],
+    ["pr_badge_s",950,"5",null,null,false,0,"#E0F2FE",0],
+    ["pr_hl_t",1700,"3",null,null,false,0,"#0F294A",0],
+    ["pr_meta_b",950,"5",null,null,true,0,"#1F3A5F",0],
+    ["pr_meta_n",950,"5",null,null,false,0,"#1E293B",0]
+  ];
+  const CS = {};
+  let csXml = `<hh:charProperties itemCnt="${csSpecs.length}">`;
+  csSpecs.forEach(([k,ht,hf,lf,sf,b,sp,col,kn], idx) => {
+    CS[k] = String(idx);
+    const L = lf || hf, S = sf || hf;
+    csXml += `<hh:charPr id="${idx}" height="${ht}" textColor="${col}" shadeColor="none" useFontSpace="0" useKerning="${kn}" symMark="NONE" borderFillIDRef="2"><hh:fontRef hangul="${hf}" latin="${L}" hanja="${hf}" japanese="${hf}" other="${hf}" symbol="${S}" user="${hf}"/><hh:ratio hangul="100" latin="100" hanja="100" japanese="100" other="100" symbol="100" user="100"/><hh:spacing hangul="${sp}" latin="${sp}" hanja="${sp}" japanese="${sp}" other="${sp}" symbol="${sp}" user="${sp}"/><hh:relSz hangul="100" latin="100" hanja="100" japanese="100" other="100" symbol="100" user="100"/><hh:offset hangul="0" latin="0" hanja="0" japanese="0" other="0" symbol="0" user="0"/>${b?"<hh:bold/>":""}<hh:underline type="NONE" shape="SOLID" color="#000000"/><hh:strikeout shape="NONE" color="#000000"/><hh:outline type="NONE"/><hh:shadow type="NONE" color="#C0C0C0" offsetX="10" offsetY="10"/></hh:charPr>`;
+  });
+  csXml += `</hh:charProperties>`;
+
+  const h2Ind = style === "official" ? -3400 : (style === "press" ? -4000 : -5400);
+  const [h3L, h3I] = style === "official" ? [2000,-1800] : (style === "press" ? [2200,-1800] : [3000,-2200]);
+  const [attL, attI] = style === "official" ? [5600,-1800] : (style === "press" ? [6100,-2000] : [7000,-2200]);
+  const psSpecs = [
+    ["default","JUSTIFY",0,0,160,0,"BREAK_WORD"],
+    ["h1","JUSTIFY",0,-4400,160,1,"BREAK_WORD"],
+    ["h2","JUSTIFY",0,h2Ind,160,0,"BREAK_WORD"],
+    ["h2_kwn","JUSTIFY",0,h2Ind,160,1,"BREAK_WORD"],
+    ["h3","JUSTIFY",h3L,h3I,155,0,"BREAK_WORD"],
+    ["att_sub","JUSTIFY",attL,attI,155,0,"BREAK_WORD"],
+    ["note","LEFT",0,-4400,155,0,"KEEP_WORD"],
+    ["gap","JUSTIFY",0,0,100,0,"BREAK_WORD"],
+    ["center","CENTER",0,0,145,0,"KEEP_WORD"],
+    ["plain","JUSTIFY",0,0,160,0,"BREAK_WORD"],
+    ["tbl_c","CENTER",0,0,145,0,"KEEP_WORD"],
+    ["tbl_l","LEFT",0,0,145,0,"KEEP_WORD"],
+    ["tbl_r","RIGHT",0,0,145,0,"KEEP_WORD"],
+    ["tbl_li","LEFT",0,-1600,145,0,"KEEP_WORD"],
+    ["tbl_li2","LEFT",1600,-1600,145,0,"KEEP_WORD"],
+    ["box_in","JUSTIFY",0,0,145,0,"BREAK_WORD"],
+    ["box_li","JUSTIFY",1000,-1800,145,0,"BREAK_WORD"]
+  ];
+  const PS = {};
+  let psXml = `<hh:paraProperties itemCnt="${psSpecs.length}">`;
+  psSpecs.forEach(([k,al,l,ind,ls,kwn,bnl], idx) => {
+    PS[k] = String(idx);
+    const mb = `<hh:margin><hc:intent value="${ind}" unit="HWPUNIT"/><hc:left value="${l}" unit="HWPUNIT"/><hc:right value="0" unit="HWPUNIT"/><hc:prev value="0" unit="HWPUNIT"/><hc:next value="0" unit="HWPUNIT"/></hh:margin><hh:lineSpacing type="PERCENT" value="${ls}" unit="HWPUNIT"/>`;
+    psXml += `<hh:paraPr id="${idx}" tabPrIDRef="0" condense="0" fontLineHeight="0" snapToGrid="1" suppressLineNumbers="0" checked="0" textDir="LTR"><hh:align horizontal="${al}" vertical="BASELINE"/><hh:heading type="NONE" idRef="0" level="0"/><hh:breakSetting breakLatinWord="KEEP_WORD" breakNonLatinWord="${bnl}" widowOrphan="0" keepWithNext="${kwn}" keepLines="0" pageBreakBefore="0" lineWrap="BREAK"/><hh:autoSpacing eAsianEng="0" eAsianNum="0"/><hp:switch><hp:case hp:required-namespace="http://www.hancom.co.kr/hwpml/2016/HwpUnitChar">${mb}</hp:case><hp:default>${mb}</hp:default></hp:switch><hh:border borderFillIDRef="2" offsetLeft="0" offsetRight="0" offsetTop="0" offsetBottom="0" connect="0" ignoreMargin="0"/></hh:paraPr>`;
+  });
+  psXml += `</hh:paraProperties>`;
+
+  const xml = `<?xml version="1.0" encoding="UTF-8" standalone="yes" ?><hh:head ${NS_DECL} version="1.5" secCnt="1"><hh:beginNum page="1" footnote="1" endnote="1" pic="1" tbl="1" equation="1"/><hh:refList>${ff}${bfXml}${csXml}<hh:tabProperties itemCnt="1"><hh:tabPr id="0" autoTabLeft="0" autoTabRight="0"/></hh:tabProperties><hh:numberings itemCnt="1"><hh:numbering id="1" start="0"><hh:paraHead start="1" level="1" align="LEFT" useInstWidth="1" autoIndent="1" widthAdjust="0" textOffsetType="PERCENT" textOffset="50" numFormat="DIGIT" charPrIDRef="4294967295" checkable="0">^1.</hh:paraHead></hh:numbering></hh:numberings>${psXml}<hh:styles itemCnt="1"><hh:style id="0" type="PARA" name="바탕글" engName="Normal" paraPrIDRef="0" charPrIDRef="0" nextStyleIDRef="0" langID="1042" lockForm="0"/></hh:styles></hh:refList><hh:compatibleDocument targetProgram="HWP201X"><hh:layoutCompatibility/></hh:compatibleDocument><hh:docOption><hh:linkinfo path="" pageInherit="0" footnoteInherit="0"/></hh:docOption><hh:trackchageConfig flags="56"/></hh:head>`;
+  return { xml, BF, CS, PS };
+}
+
+function generateHwpxBlob(mdText, style, imgMap) {
+  const { xml: headerXml, BF, CS, PS } = buildHeader(style);
+  let uid = 1000, zOrd = 0;
+  const nextId = () => String(++uid);
+  const nextZ = () => String(++zOrd);
+
+  function parseInlineBold(csN, csB, text) {
+    const out = []; let pos = 0;
+    const re = /\*\*(.+?)\*\*/g; let m;
+    while ((m = re.exec(text)) !== null) {
+      if (m.index > pos) out.push([csN, text.slice(pos, m.index)]);
+      out.push([csB, m[1]]);
+      pos = m.index + m[0].length;
+    }
+    if (pos < text.length) out.push([csN, text.slice(pos)]);
+    return out.length ? out : [[csN, text]];
+  }
+  function splitEllipsis(csMain, text) {
+    const m = text.match(/(\s*(?:…|\.{3}).*)$/);
+    if (!m) return parseInlineBold(csMain, CS.h2_b, text);
+    const head = text.slice(0, m.index);
+    const tail = stripMd(m[1]);
+    const out = head ? parseInlineBold(csMain, CS.h2_b, head) : [];
+    out.push([CS.sub, tail]);
+    return out;
+  }
+  function mkP(psId, chunks, pageBreak=false, firstSec=false) {
+    const secPr = firstSec ? '<hp:secPr id="" textDirection="HORIZONTAL" spaceColumns="1134" tabStop="8000" tabStopVal="4000" tabStopUnit="HWPUNIT" outlineShapeIDRef="1" memoShapeIDRef="0" textVerticalWidthHead="0" masterPageCnt="0"><hp:grid lineGrid="0" charGrid="0" wonggojiFormat="0"/><hp:startNum pageStartsOn="BOTH" page="0" pic="0" tbl="0" equation="0"/><hp:visibility hideFirstHeader="0" hideFirstFooter="0" hideFirstMasterPage="0" border="SHOW_ALL" fill="SHOW_ALL" hideFirstPageNum="0" hideFirstEmptyLine="0" showLineNumber="0"/><hp:lineNumberShape restartType="0" countBy="0" distance="0" startNumber="0"/><hp:pagePr landscape="WIDELY" width="59528" height="84188" gutterType="LEFT_ONLY"><hp:margin header="2835" footer="2835" gutter="0" left="5669" right="5669" top="4252" bottom="2835"/></hp:pagePr><hp:footNotePr><hp:autoNumFormat type="DIGIT" userChar="" prefixChar="" suffixChar=")" supscript="0"/><hp:noteLine length="-1" type="SOLID" width="0.12 mm" color="#000000"/><hp:noteSpacing betweenNotes="283" belowLine="567" aboveLine="850"/><hp:numbering type="CONTINUOUS" newNum="1"/><hp:placement place="EACH_COLUMN" beneathText="0"/></hp:footNotePr><hp:endNotePr><hp:autoNumFormat type="DIGIT" userChar="" prefixChar="" suffixChar=")" supscript="0"/><hp:noteLine length="14692344" type="SOLID" width="0.12 mm" color="#000000"/><hp:noteSpacing betweenNotes="0" belowLine="567" aboveLine="850"/><hp:numbering type="CONTINUOUS" newNum="1"/><hp:placement place="END_OF_DOCUMENT" beneathText="0"/></hp:endNotePr><hp:pageBorderFill type="BOTH" borderFillIDRef="1" textBorder="PAPER" headerInside="0" footerInside="0" fillArea="PAPER"><hp:offset left="1417" right="1417" top="1417" bottom="1417"/></hp:pageBorderFill></hp:secPr><hp:ctrl><hp:colPr id="" type="NEWSPAPER" layout="LEFT" colCount="1" sameSz="1" sameGap="0"/></hp:ctrl>' : "";
+    const runs = chunks.map(([c, t], idx) => `<hp:run charPrIDRef="${c}">${firstSec && idx===0 ? secPr : ""}${t ? `<hp:t>${xesc(t)}</hp:t>` : "<hp:t/>"}</hp:run>`).join("");
+    return `<hp:p id="${nextId()}" paraPrIDRef="${psId}" styleIDRef="0" pageBreak="${pageBreak?1:0}" columnBreak="0" merged="0">${runs}</hp:p>`;
+  }
+  const mkGap = (lg=false) => mkP(PS.gap, [[lg ? CS.gap_lg : CS.gap_sm, ""]]);
+  function mkCell(ci, ri, w, h, bfId, paras, cspan=1, rspan=1, isHdr=false, pad=[340,510]) {
+    return `<hp:tc name="" header="${isHdr?1:0}" hasMargin="1" protect="0" editable="0" dirty="0" borderFillIDRef="${bfId}"><hp:subList id="" textDirection="HORIZONTAL" lineWrap="BREAK" vertAlign="CENTER" linkListIDRef="0" linkListNextIDRef="0" textWidth="0" textHeight="0" hasTextRef="0" hasNumRef="0">${paras.join("")}</hp:subList><hp:cellAddr colAddr="${ci}" rowAddr="${ri}"/><hp:cellSpan colSpan="${cspan}" rowSpan="${rspan}"/><hp:cellSz width="${w}" height="${h}"/><hp:cellMargin left="${pad[1]}" right="${pad[1]}" top="${pad[0]}" bottom="${pad[0]}"/></hp:tc>`;
+  }
+  function wrapTbl(nr, nc, rowsXml, tw=BODY_W, th=3600, rep=false, pb=false) {
+    const tbl = `<hp:tbl id="${nextId()}" zOrder="${nextZ()}" numberingType="TABLE" textWrap="TOP_AND_BOTTOM" textFlow="BOTH_SIDES" lock="0" dropcapstyle="None" pageBreak="CELL" repeatHeader="${rep?1:0}" rowCnt="${nr}" colCnt="${nc}" cellSpacing="0" borderFillIDRef="${BF.tbl_frame}" noAdjust="0"><hp:sz width="${tw}" widthRelTo="ABSOLUTE" height="${th}" heightRelTo="ABSOLUTE" protect="0"/><hp:pos treatAsChar="1" affectLSpacing="0" flowWithText="1" allowOverlap="0" holdAnchorAndSO="0" vertRelTo="PARA" horzRelTo="COLUMN" vertAlign="TOP" horzAlign="LEFT" vertOffset="0" horzOffset="0"/><hp:outMargin left="0" right="0" top="141" bottom="141"/><hp:inMargin left="510" right="510" top="340" bottom="340"/>${rowsXml.join("")}</hp:tbl>`;
+    return `<hp:p id="${nextId()}" paraPrIDRef="${PS.center}" styleIDRef="0" pageBreak="${pb?1:0}" columnBreak="0" merged="0"><hp:run charPrIDRef="${CS.tbl_b}">${tbl}<hp:t/></hp:run></hp:p>`;
+  }
+
+  const binItems = [];
+  function mkPicXml(fname) {
+    const base = fname.split(/[\\/]/).pop();
+    const bytes = imgMap[base];
+    if (!bytes) return "";
+    let pw = 1200, ph = 600;
+    if (bytes.length >= 24 && bytes[0]===0x89 && bytes[1]===0x50) {
+      const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+      pw = dv.getUint32(16, false); ph = dv.getUint32(20, false);
+    }
+    const imgId = `image${binItems.length + 1}`;
+    const fn = `${imgId}.png`;
+    binItems.push({ imgId, fn, data: bytes });
+    const wh = BODY_W, hh = Math.max(1200, Math.floor(wh * ph / Math.max(pw, 1)));
+    const dw = pw * 75, dh = ph * 75, pid = nextId(), inst = String(400000000 + Number(pid));
+    const pic = `<hp:pic id="${pid}" zOrder="${nextZ()}" numberingType="PICTURE" textWrap="TOP_AND_BOTTOM" textFlow="BOTH_SIDES" lock="0" dropcapstyle="None" href="" groupLevel="0" instid="${inst}" reverse="0"><hp:offset x="0" y="0"/><hp:orgSz width="${wh}" height="${hh}"/><hp:curSz width="${wh}" height="${hh}"/><hp:flip horizontal="0" vertical="0"/><hp:rotationInfo angle="0" centerX="${Math.floor(wh/2)}" centerY="${Math.floor(hh/2)}" rotateimage="1"/><hp:renderingInfo><hc:transMatrix e1="1" e2="0" e3="0" e4="0" e5="1" e6="0"/><hc:scaMatrix e1="1" e2="0" e3="0" e4="0" e5="1" e6="0"/><hc:rotMatrix e1="1" e2="0" e3="0" e4="0" e5="1" e6="0"/></hp:renderingInfo><hc:img binaryItemIDRef="${imgId}" bright="0" contrast="0" effect="REAL_PIC" alpha="0"/><hp:imgRect><hc:pt0 x="0" y="0"/><hc:pt1 x="${wh}" y="0"/><hc:pt2 x="${wh}" y="${hh}"/><hc:pt3 x="0" y="${hh}"/></hp:imgRect><hp:imgClip left="0" right="${dw}" top="0" bottom="${dh}"/><hp:inMargin left="0" right="0" top="0" bottom="0"/><hp:imgDim dimwidth="${dw}" dimheight="${dh}"/><hp:effects/><hp:sz width="${wh}" widthRelTo="ABSOLUTE" height="${hh}" heightRelTo="ABSOLUTE" protect="0"/><hp:pos treatAsChar="1" affectLSpacing="0" flowWithText="1" allowOverlap="0" holdAnchorAndSO="0" vertRelTo="PARA" horzRelTo="COLUMN" vertAlign="TOP" horzAlign="LEFT" vertOffset="0" horzOffset="0"/><hp:outMargin left="0" right="0" top="141" bottom="141"/></hp:pic>`;
+    return `<hp:p id="${nextId()}" paraPrIDRef="${PS.center}" styleIDRef="0" pageBreak="0" columnBreak="0" merged="0"><hp:run charPrIDRef="${CS.body}">${pic}<hp:t/></hp:run></hp:p>`;
+  }
+
+  function mkTitleBlock(titleTxt, meta) {
+    if (style === "official") {
+      const wl = 5200, wr = BODY_W - wl;
+      return wrapTbl(4, 2, [
+        "<hp:tr>" + mkCell(0,0,BODY_W,1800,BF.none,[mkP(PS.tbl_c,[[CS.off_org,"[기 관 명]"]])],2,1,false,[240,100]) + "</hp:tr>",
+        "<hp:tr>" + mkCell(0,1,wl,1300,BF.none,[mkP(PS.tbl_l,[[CS.h2_b,"수  신"]])],1,1,false,[140,160]) + mkCell(1,1,wr,1300,BF.none,[mkP(PS.tbl_l,[[CS.body,meta["수신"]||"[수신자 입력]"]])],1,1,false,[140,160]) + "</hp:tr>",
+        "<hp:tr>" + mkCell(0,2,wl,1200,BF.none,[mkP(PS.tbl_l,[[CS.h2_b,"(경유)"]])],1,1,false,[120,160]) + mkCell(1,2,wr,1200,BF.none,[mkP(PS.tbl_l,[[CS.body,meta["경유"]||""]])],1,1,false,[120,160]) + "</hp:tr>",
+        "<hp:tr>" + mkCell(0,3,wl,1500,BF.off_div,[mkP(PS.tbl_l,[[CS.h2_b,"제  목"]])],1,1,false,[200,160]) + mkCell(1,3,wr,1500,BF.off_div,[mkP(PS.tbl_l,[[CS.h2_b,titleTxt]])],1,1,false,[200,160]) + "</hp:tr>"
+      ], BODY_W, 5800);
+    }
+    if (style === "press") {
+      const w0 = 12800, w1 = 7400, w2 = BODY_W - w0 - w1;
+      return wrapTbl(4, 3, [
+        "<hp:tr>" + mkCell(0,0,w0,3600,BF.pr_badge,[mkP(PS.tbl_c,[[CS.pr_badge_t,"보 도 자 료"]]),mkP(PS.tbl_c,[[CS.pr_badge_s,"[기관명]"]])],1,3,false,[180,120])
+          + mkCell(1,0,w1,1200,BF.pr_lbl,[mkP(PS.tbl_c,[[CS.pr_meta_b,"보도 시점"]])],1,1,false,[150,200])
+          + mkCell(2,0,w2,1200,BF.pr_val,[mkP(PS.tbl_l,[[CS.pr_meta_n,meta["보도시점"]||"배포 즉시 보도 가능  (배포일: [’26. 0. 0.])"]])],1,1,false,[150,220]) + "</hp:tr>",
+        "<hp:tr>" + mkCell(1,1,w1,1200,BF.pr_lbl,[mkP(PS.tbl_c,[[CS.pr_meta_b,"담당 · 매수"]])],1,1,false,[150,200])
+          + mkCell(2,1,w2,1200,BF.pr_val,[mkP(PS.tbl_l,[[CS.pr_meta_n,meta["담당"]||"[기관명] [소관부서]  /  총 [0]쪽"]])],1,1,false,[150,220]) + "</hp:tr>",
+        "<hp:tr>" + mkCell(1,2,w1,1200,BF.pr_lbl,[mkP(PS.tbl_c,[[CS.pr_meta_b,"문 의 처"]])],1,1,false,[150,200])
+          + mkCell(2,2,w2,1200,BF.pr_val,[mkP(PS.tbl_l,[[CS.pr_meta_n,meta["문의"]||"[담당자]  ☎ 000-000-0000  /  [이메일@기관도메인]"]])],1,1,false,[150,220]) + "</hp:tr>",
+        "<hp:tr>" + mkCell(0,3,BODY_W,2400,BF.pr_hl,[mkP(PS.tbl_c,[[CS.pr_hl_t,titleTxt]])],3,1,false,[280,280]) + "</hp:tr>"
+      ], BODY_W, 6000);
+    }
+    return wrapTbl(1, 1, ["<hp:tr>" + mkCell(0,0,BODY_W,2600,BF.title_box,[mkP(PS.tbl_c,[[CS.title,titleTxt]])],1,1,false,[360,340]) + "</hp:tr>"], BODY_W, 2600);
+  }
+
+  function mkTable(headers, rowsData, aligns, hiRows) {
+    const nc = headers.length, nr = 1 + rowsData.length, allRows = [headers, ...rowsData];
+    const clen = s => (s.trim()==="<<"||s.trim()==="^^") ? 2 : Math.max(2, ...stripMd(s).split(/<br\s*\/?>/i).map(x=>x.trim().length));
+    const lens = headers.map((h, c) => Math.max(clen(h), ...rowsData.map(r=>clen(r[c]||"")), c===0 ? 6 : 4));
+    const weights = lens.map(l => Math.min(l, 55) + 4), sw = weights.reduce((a,b)=>a+b,0);
+    const widths = weights.map(w => Math.floor(BODY_W * w / sw));
+    widths[nc-1] = BODY_W - widths.slice(0,-1).reduce((a,b)=>a+b,0);
+    const nHdr = (nr >= 3 && (headers.some(c=>c.trim()==="<<") || allRows[1].some(c=>c.trim()==="^^"))) ? 2 : 1;
+    const skip = Array.from({length:nr}, ()=>Array(nc).fill(false));
+    const cspan = Array.from({length:nr}, ()=>Array(nc).fill(1));
+    const rspan = Array.from({length:nr}, ()=>Array(nc).fill(1));
+    for (let ri=0; ri<nr; ri++) for (let ci=0; ci<nc; ci++) {
+      const v = (allRows[ri][ci]||"").trim();
+      if (v === "<<" && ci > 0) { skip[ri][ci]=true; let tc=ci-1; while(tc>0 && skip[ri][tc]) tc--; if(!skip[ri][tc]) cspan[ri][tc]++; }
+      else if (v === "^^" && ri > 0) { skip[ri][ci]=true; let tr=ri-1; while(tr>0 && skip[tr][ci]) tr--; if(!skip[tr][ci]) rspan[tr][ci]++; }
+    }
+    const rowsXml = [];
+    for (let ri=0; ri<nr; ri++) {
+      const isH = ri < nHdr, isR1 = ri === nHdr, isHi = ri >= nHdr && hiRows.has(ri - 1);
+      const cells = [];
+      for (let ci=0; ci<nc; ci++) {
+        if (skip[ri][ci]) continue;
+        const csn = cspan[ri][ci], rsn = rspan[ri][ci], endR = ri + rsn - 1, endC = ci + csn - 1, isLast = endR === nr - 1;
+        let pfx = isH ? (ri===0 && endR===nHdr-1 ? "h" : (ri===0 ? "ht" : (endR===nHdr-1 ? "hb" : "dh")))
+                      : (isR1 && isLast ? "o" : (isR1 ? (isHi?"r1h":"r1") : (isLast ? (isHi?"lh":"l") : (isHi?"dh":"d"))));
+        const pos = ci === 0 ? "l" : (endC === nc - 1 ? "r" : "m");
+        const cw = widths.slice(ci, endC + 1).reduce((a,b)=>a+b,0);
+        const basePs = isH ? PS.tbl_c : (aligns[ci]==="C" ? PS.tbl_c : (aligns[ci]==="R" ? PS.tbl_r : PS.tbl_l));
+        const paras = (allRows[ri][ci]||"").split(/<br\s*\/?>/i).map(rawLn => {
+          const isSub = /^\s{2,}(?:[-·•○※]\s)/.test(rawLn), ln = rawLn.trim();
+          let ps = basePs;
+          if (!isH && aligns[ci]==="L") ps = isSub ? PS.tbl_li2 : (/^(?:[-·•○※]\s)/.test(ln) ? PS.tbl_li : basePs);
+          const ch = (isH || isHi) ? [[CS.tbl_h, stripMd(ln)]] : parseInlineBold(CS.tbl_b, CS.tbl_h, ln);
+          return mkP(ps, ch);
+        });
+        cells.push(mkCell(ci, ri, cw, 1800*rsn, BF[`${pfx}_${pos}`], paras, csn, rsn, isH));
+      }
+      rowsXml.push("<hp:tr>" + cells.join("") + "</hp:tr>");
+    }
+    return wrapTbl(nr, nc, rowsXml, BODY_W, 1800*nr, true);
+  }
+
+  const lines = mdText.replace(/\r\n/g,"\n").split("\n");
+  let titleTxt = "제목 없음", lastKind = "title";
+  const meta = {}, bodyXmls = [];
+  const addGap = (lg=false) => { if (lastKind !== "gap" && lastKind !== "title") { bodyXmls.push(mkGap(lg)); lastKind = "gap"; } };
+
+  for (let i=0; i<lines.length; ) {
+    const s = lines[i].trim();
+    if (!s || s === "---") { i++; continue; }
+    const mm = s.match(/^@(수신|경유|보도시점|담당|문의)\s*[:：]\s*(.*)$/);
+    if (mm) { meta[mm[1]] = stripMd(mm[2]); i++; continue; }
+    if (s.startsWith("# ") && !s.startsWith("## ")) { titleTxt = stripMd(s.slice(2)); i++; continue; }
+    const ma = s.match(/^##\s*\[?(붙임\s*\d*)\]?\s*(.*)$/);
+    if (ma) {
+      const w0 = 8600;
+      bodyXmls.push(wrapTbl(1,2,["<hp:tr>"+mkCell(0,0,w0,2200,BF.att_l,[mkP(PS.tbl_c,[[CS.h1,ma[1].replace(/\s+/g,"")]])],1,1,false,[180,240])+mkCell(1,0,BODY_W-w0,2200,BF.att_r,[mkP(PS.tbl_l,[[CS.h1,stripMd(ma[2])]])],1,1,false,[180,280])+"</hp:tr>"],BODY_W,2200,false,true));
+      bodyXmls.push(mkGap(false)); lastKind = "gap"; i++; continue;
+    }
+    if (s.startsWith("## ")) {
+      const h1 = stripMd(s.slice(3)).replace(/^□\s*/,"").replace(/^\d+\.\s*/,"").trim();
+      addGap(true); bodyXmls.push(mkP(PS.h1, [[CS.h1, `□ ${h1}`]])); bodyXmls.push(mkP(PS.h1, [[CS.gap_sm, ""]])); lastKind = "gap"; i++; continue;
+    }
+    if (s.startsWith("### ") || s.startsWith("○")) {
+      if (lastKind !== "gap" && lastKind !== "title") addGap(false);
+      const txt = s.replace(/^###\s*/,"").replace(/^○\s*/,"").trim();
+      const mk = txt.match(/^(?:\*\*)?(\([^)]+\))(?:\*\*)?\s*(.*)$/);
+      const ch = mk ? [[CS.body," ○ "],[CS.h2_b,mk[1]+(mk[2]?" ":"")],...(mk[2]?splitEllipsis(CS.body,mk[2]):[])] : [[CS.body," ○ "],...splitEllipsis(CS.body,txt)];
+      let nxt = ""; for (let j=i+1; j<lines.length; j++) if (lines[j].trim()) { nxt=lines[j].trim(); break; }
+      const hasChild = /^(?:-\s|※|\||[<〈]\s*(?:표|그림)|[\(\[]\s*단위)/.test(nxt) && !/^-\s*\*\*\(/.test(nxt);
+      bodyXmls.push(mkP(hasChild ? PS.h2_kwn : PS.h2, ch)); lastKind = "h2"; i++; continue;
+    }
+    const mi = s.match(/^!\[([^\]]*)\]\(([^)]+)\)$/);
+    if (mi) {
+      const pic = mkPicXml(mi[2].trim());
+      if (pic) { addGap(false); bodyXmls.push(pic); lastKind = "table"; }
+      i++; continue;
+    }
+    if (s.startsWith("> ")) {
+      const bl = []; while (i<lines.length && lines[i].trim().startsWith("> ")) { bl.push(lines[i].trim().slice(2).trim()); i++; }
+      addGap(false);
+      const paras = bl.map((lt, li) => li===0 ? mkP(PS.box_in,[[CS.note_b,(stripMd(lt).startsWith("◈")?"":"◈ ")+stripMd(lt)]])
+        : (/^(?:[-·•○※]\s)/.test(lt) ? mkP(PS.box_li,parseInlineBold(CS.note,CS.note_b,lt)) : mkP(PS.box_in,[[CS.note,"  "],...parseInlineBold(CS.note,CS.note_b,lt)])));
+      bodyXmls.push(wrapTbl(1,1,["<hp:tr>"+mkCell(0,0,BODY_W,2200,BF.box,paras,1,1,false,[220,420])+"</hp:tr>"],BODY_W,2200));
+      bodyXmls.push(mkGap(false)); lastKind = "gap"; continue;
+    }
+    if (/^[<〈]\s*(?:표|그림)\s*[^>〉]+[>〉]/.test(s)) { addGap(false); bodyXmls.push(mkP(PS.tbl_c,[[CS.tbl_h,stripMd(s)]])); lastKind="caption"; i++; continue; }
+    if (/^[\(\[]\s*단위\s*[:：].+[\)\]]$/.test(s)) { bodyXmls.push(mkP(PS.tbl_r,[[CS.tbl_b,stripMd(s)]])); lastKind="caption"; i++; continue; }
+    if (s.startsWith("|")) {
+      const raw = []; while (i<lines.length && lines[i].trim().startsWith("|")) { raw.push(lines[i].trim()); i++; }
+      if (raw.length >= 2) {
+        const sp = r => r.replace(/^\||\|$/g,"").split("|").map(c=>c.trim());
+        const headers = sp(raw[0]).map(stripMd);
+        const aligns = sp(raw[1]).map(x => (x.startsWith(":")&&x.endsWith(":"))?"C":(x.endsWith(":")?"R":"L"));
+        while (aligns.length < headers.length) aligns.push("C");
+        const hiRows = new Set(), rowsData = [];
+        raw.slice(2).forEach((rl, ri) => {
+          const cs = sp(rl); while (cs.length < headers.length) cs.push("");
+          const c0 = stripMd(cs[0]);
+          if (["합계","총계","증감","월평균","소계"].some(k=>c0.includes(k))) hiRows.add(ri);
+          rowsData.push(cs.slice(0, headers.length));
+        });
+        if (lastKind !== "gap" && lastKind !== "title" && lastKind !== "caption") addGap(false);
+        bodyXmls.push(mkTable(headers, rowsData, aligns, hiRows)); lastKind = "table"; continue;
+      }
+    }
+    const mn = s.match(/^(?:-\s*)?※\s*(.*)$/);
+    if (mn) { bodyXmls.push(mkP(PS.note,[[CS.note,"   ※ "+stripMd(mn[1])]])); lastKind="note"; i++; continue; }
+    if (s.startsWith("- ")) {
+      const inner = s.slice(2).trim();
+      const mb = inner.match(/^\*\*(\([^)]+\))\*\*\s*(.*)$/), ms = inner.match(/^(\([^)]+\))\s*(.*)$/);
+      if (mb) { addGap(false); bodyXmls.push(mkP(PS.h2,[[CS.body," ○ "],[CS.h2_b,mb[1]+" "],...splitEllipsis(CS.body,mb[2])])); lastKind="h2"; }
+      else if (ms) { bodyXmls.push(mkP(PS.h3,[[CS.body,"- "],[CS.h2_b,ms[1]+" "],...splitEllipsis(CS.body,ms[2])])); lastKind="h3"; }
+      else { bodyXmls.push(mkP(PS.h3,[[CS.body,"- "],...splitEllipsis(CS.body,inner)])); lastKind="h3"; }
+      i++; continue;
+    }
+    if (/^붙임\s+/.test(s)) {
+      addGap(false);
+      const al = s.replace(/^붙임\s+/,"붙임  ").replace(/\s+끝\.$/,"  끝.");
+      bodyXmls.push(mkP(PS.h2, splitEllipsis(CS.body, al))); lastKind="attach_list"; i++; continue;
+    }
+    if (lastKind === "attach_list" && /^\d+\.\s/.test(s)) {
+      bodyXmls.push(mkP(PS.att_sub, splitEllipsis(CS.body, s.replace(/\s+끝\.$/,"  끝.")))); i++; continue;
+    }
+    if (/^(?:\d+\.\s|[가-하]\.\s)/.test(s)) {
+      if (/^\d+\.\s/.test(s)) addGap(false);
+      bodyXmls.push(mkP(/^[가-하]\.\s/.test(s)?PS.h3:PS.h2, splitEllipsis(CS.body, s.replace(/\s+끝\.$/,"  끝.")))); lastKind="h2"; i++; continue;
+    }
+    if (s.startsWith("▪ ")) { addGap(false); bodyXmls.push(mkP(PS.plain,[[CS.h2_b,stripMd(s)]])); lastKind="h2"; i++; continue; }
+    if (!["gap","title","h2","caption"].includes(lastKind)) addGap(false);
+    bodyXmls.push(mkP(PS.plain, parseInlineBold(CS.body, CS.h2_b, s))); lastKind="body"; i++;
+  }
+
+  if (style === "official") {
+    bodyXmls.push(mkGap(true));
+    bodyXmls.push(mkP(PS.center, [[CS.off_sign, "[발 신 명 의 (기 관 장)]"]]));
+    bodyXmls.push(mkGap(false));
+    bodyXmls.push(wrapTbl(2, 1, [
+      "<hp:tr>" + mkCell(0,0,BODY_W,1400,BF.off_appr,[
+        mkP(PS.tbl_l,[[CS.off_appr,"기안자  [직급 성명]            검토자  [직급 성명]            결재권자  [직위 성명]"]]),
+        mkP(PS.tbl_l,[[CS.off_appr,"협조자"]])
+      ],1,1,false,[150,220]) + "</hp:tr>",
+      "<hp:tr>" + mkCell(0,1,BODY_W,1800,BF.off_foot,[
+        mkP(PS.tbl_l,[[CS.off_foot,"시행  [부서명-0000]  ([’26. 0. 0.])    /    접수                  (              )"]]),
+        mkP(PS.tbl_l,[[CS.off_foot,"우 [00000]  [기관 도로명주소]   /   https://[기관홈페이지]"]]),
+        mkP(PS.tbl_l,[[CS.off_foot,"전화번호  000-000-0000   /   팩스번호  000-000-0000   /   [이메일@기관도메인]   /   공개구분  공개"]])
+      ],1,1,false,[150,220]) + "</hp:tr>"
+    ], BODY_W, 3200));
+  }
+
+  const firstP = mkP(PS.gap, [[CS.gap_sm, ""]], false, true);
+  const titleBlock = mkTitleBlock(titleTxt, meta);
+  const section0 = `<?xml version="1.0" encoding="UTF-8" standalone="yes" ?><hs:sec ${NS_DECL}>${firstP}${titleBlock}${bodyXmls.join("")}</hs:sec>`;
+  const nowIso = new Date().toISOString().slice(0,19) + "Z";
+  const binManifest = binItems.map(b => `<opf:item id="${b.imgId}" href="BinData/${b.fn}" media-type="image/png" isEmbeded="1"/>`).join("");
+  const contentHpf = `<?xml version="1.0" encoding="UTF-8" standalone="yes" ?><opf:package ${NS_DECL} version="" unique-identifier="" id=""><opf:metadata><opf:title>${xesc(titleTxt)}</opf:title><opf:language>ko</opf:language><opf:meta name="CreatedDate" content="text">${nowIso}</opf:meta><opf:meta name="ModifiedDate" content="text">${nowIso}</opf:meta></opf:metadata><opf:manifest><opf:item id="header" href="Contents/header.xml" media-type="application/xml"/><opf:item id="section0" href="Contents/section0.xml" media-type="application/xml"/><opf:item id="settings" href="settings.xml" media-type="application/xml"/>${binManifest}</opf:manifest><opf:spine><opf:itemref idref="header" linear="yes"/><opf:itemref idref="section0" linear="yes"/></opf:spine></opf:package>`;
+  const versionXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes" ?><hv:HCFVersion xmlns:hv="http://www.hancom.co.kr/hwpml/2011/version" tagetApplication="WORDPROCESSOR" major="5" minor="1" micro="1" buildNumber="0" os="1" xmlVersion="1.5" application="Hancom Office Hangul" appVersion="13, 0, 0, 1408 WIN32LEWindows_10"/>';
+  const containerXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes" ?><ocf:container xmlns:ocf="urn:oasis:names:tc:opendocument:xmlns:container" xmlns:hpf="http://www.hancom.co.kr/schema/2011/hpf"><ocf:rootfiles><ocf:rootfile full-path="Contents/content.hpf" media-type="application/hwpml-package+xml"/></ocf:rootfiles></ocf:container>';
+  const manifestXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes" ?><odf:manifest xmlns:odf="urn:oasis:names:tc:opendocument:xmlns:manifest:1.0"/>';
+  const settingsXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes" ?><ha:HWPApplicationSetting xmlns:ha="http://www.hancom.co.kr/hwpml/2011/app" xmlns:config="urn:oasis:names:tc:opendocument:xmlns:config:1.0"><ha:CaretPosition listIDRef="0" paraIDRef="0" pos="0"/></ha:HWPApplicationSetting>';
+
+  const enc = new TextEncoder();
+  const entries = [
+    { name: "mimetype", data: enc.encode("application/hwp+zip") },
+    { name: "version.xml", data: enc.encode(versionXml) },
+    { name: "settings.xml", data: enc.encode(settingsXml) },
+    { name: "META-INF/container.xml", data: enc.encode(containerXml) },
+    { name: "META-INF/manifest.xml", data: enc.encode(manifestXml) },
+    { name: "Contents/content.hpf", data: enc.encode(contentHpf) },
+    { name: "Contents/header.xml", data: enc.encode(headerXml) },
+    { name: "Contents/section0.xml", data: enc.encode(section0) },
+    ...binItems.map(b => ({ name: `BinData/${b.fn}`, data: b.data }))
+  ];
+  return makeZip(entries);
+}
+
+// ── 실시간 점검 ──
+function runCheck() {
+  const txt = document.getElementById("mdInput").value;
+  const lines = txt.split(/\r?\n/), warns = [], slots = [];
+  const buzz = ["체급","투트랙","패러다임","퀀텀점프","전방위적","시너지 극대화"];
+  lines.forEach((raw, idx) => {
+    const s = raw.trim(); if (!s) return;
+    if (/20\d{2}-\d{1,2}-\d{1,2}/.test(s)) warns.push(`${idx+1}행: 하이픈 날짜 발견 (마침표 권장)`);
+    if (/^(?:###\s*○|○|-)\s/.test(s) && /(?:합니다|입니다|됩니다|습니다)\.?$/.test(s)) warns.push(`${idx+1}행: 개조식 줄에 서술형 어미 혼입`);
+    if (/^##\s*□?\s*\d+\.\s*/.test(s)) warns.push(`${idx+1}행: □ 뒤 숫자 번호 중복`);
+    buzz.forEach(b => { if (s.includes(b)) warns.push(`${idx+1}행: PT 금지어('${b}')`); });
+    const ms = s.match(/\[[^\]]{2,35}\]/g);
+    if (ms) ms.forEach(m => { if (/[:입력확인예산일정부서대상기관00추후]/.test(m)) slots.push(m); });
+  });
+  const el = document.getElementById("checkOut");
+  let html = warns.length === 0
+    ? `<div class="ok">✓ 표기 · 문체 점검 이상 없음 (0건)</div>`
+    : `<div class="warn">⚠ 점검 항목 ${warns.length}건</div>` + warns.map(w => `<div>• ${xesc(w)}</div>`).join("");
+  const uniq = [...new Set(slots)];
+  if (uniq.length) html += `<div class="info"><strong>작성자 입력 필요 슬롯 (${uniq.length}건):</strong> ${xesc(uniq.slice(0,10).join(", "))}${uniq.length>10?" ...":""}</div>`;
+  el.innerHTML = html;
+}
+
+const SAMPLES = {
+  plan: `# 전 직원 생성형 AI 역량강화 교육 추진계획(안)\n\n## □ 추진 개요\n### ○ (배경) 행정 효율화 및 디지털 전환 가속화에 따른 전 직원 AI 실무 역량 제고 필요\n### ○ (대상·예산) [대상: 전 직원 00,000명] … [예산: 000백만 원]\n\n> 핵심 추진 방향\n> - (실습 중심) 이론 최소화, 실제 업무 문서 기반 100% 실습 과정 운영\n> - (보안 내재화) 개인정보 입력 차단 및 보안서약 선행 이수 의무화\n\n## □ 단계별 추진 일정\n<표 1> 단계별 교육 추진 계획\n(단위: 명, 백만 원)\n| 단계 | 추진 시기 | 주요 추진 내용 | 목표 규모 | << |\n| :---: | :---: | :--- | ---: | ---: |\n| ^^ | ^^ | ^^ | 대상 | 예산 |\n| **1단계** | [’26. 0월] | 본부 시범 실습 및 사내 강사 양성 | [000] | [00] |\n| **2단계** | [’26. 0월] | 전국 권역·지사 단계별 확대 운영 | [0,000] | [000] |\n\n※ 세부 일정 및 예산은 소관부서 협의 결과에 따라 조정 가능`,
+  official: `@수신: [수신기관장]\n@경유: \n# [사업명] 활용 우수사례 제출 협조 요청\n\n1. 관련: 기획부-0000(’26. 0. 0.) 「[사업명] 추진계획」\n2. 위 호와 관련하여 현장 업무 효율화 우수사례를 발굴·확산하고자 하오니 적극 협조하여 주시기 바랍니다.\n가. (제출 대상) 본부 및 소속기관 전 직원\n나. (제출 기한) [’26. 0. 0.(요일) 18:00]\n\n| 구분 | 제출 항목 | 제출 방법 |\n| :---: | :--- | :---: |\n| **우수사례** | 활용 배경 · 적용 방법 · 업무시간 절감 효과 | 내부 포털 제출 |\n\n붙임  1. 우수사례 작성 서식 1부.\n      2. 보안수칙 안내 1부.  끝.`,
+  press: `@보도시점: 배포 즉시 보도 가능  (배포일: [’26. 0. 0.(요일)])\n@담당: [기관명] 기획부  /  총 1쪽\n@문의: [담당자]  ☎ 000-000-0000  /  [contact@기관도메인]\n# [기관명], ‘스마트 행정지원 시스템’ 시범 운영… 업무 처리 효율 대폭 향상\n\n> 핵심 보도 요약\n> - [기관명]은 내부 행정지원 시스템을 시범 운영한 결과 민원 안내 및 문서 작성 소요 시간이 크게 단축되어 현장 업무 효율이 향상됐다고 밝혔다.\n\n▪ 추진 배경 및 주요 성과\n기관은 복잡한 규정 검색과 반복 행정 업무를 지원하기 위해 단계적 시범 운영을 거쳐 서비스를 개방했다. 운영 기간 중 안정적인 처리 성능을 확인했다.\n\n▪ 향후 계획 및 관계자 발언\n기관 관계자는 “현장 직원의 업무 처리 속도와 정확도를 높여 국민에게 더 신속하고 친절한 공공서비스를 제공하겠다”고 밝혔다.`
+};
+
+function loadSample(st) {
+  document.getElementById("styleSel").value = st;
+  document.getElementById("mdInput").value = SAMPLES[st];
+  document.getElementById("fileName").value = st === "official" ? "시행공문_초안.hwpx" : (st === "press" ? "보도자료_초안.hwpx" : "추진계획안_초안.hwpx");
+  runCheck();
+}
+
+async function buildAndDownload() {
+  const md = document.getElementById("mdInput").value;
+  if (!md.trim()) { alert("마크다운 내용을 먼저 입력해 주세요."); return; }
+  const style = document.getElementById("styleSel").value;
+  let fname = document.getElementById("fileName").value.trim() || "문서.hwpx";
+  if (!fname.toLowerCase().endsWith(".hwpx")) fname += ".hwpx";
+  const imgMap = {};
+  const files = document.getElementById("imgFiles").files;
+  for (const f of files) {
+    imgMap[f.name] = new Uint8Array(await f.arrayBuffer());
+  }
+  const blob = generateHwpxBlob(md, style, imgMap);
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url; a.download = fname;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
+
+document.getElementById("mdInput").addEventListener("input", runCheck);
+loadSample("plan");
+</script>
+</body>
+</html>
