@@ -15,20 +15,22 @@
 
 아래 프롬프트를 **Gemini · ChatGPT · Claude 채팅창에 그대로 붙여넣기**하면 됩니다.
 
-### 1) 대화형 협업 프롬프트 (기획·검토·고도화 함께 진행)
+### 1) 🧠 기획·조언 모드 (막연한 주제·처음 맡는 업무를 함께 구체화)
 ```text
-아래 GitHub 문서의 지침을 따라 나의 보고서 작성 파트너로 협업해 줘.
+아래 GitHub 문서의 지침을 따라 [기획·조언 모드]로 협업해 줘.
 - 지침: https://raw.githubusercontent.com/ojt950914-hub/nhis_doc/main/SKILL_WEB.md
 - HWPX 변환 스크립트: https://raw.githubusercontent.com/ojt950914-hub/nhis_doc/main/hwpx_doc_tool.py
 
-주제와 자료를 주면 보고받는 사람 관점에서 논리·타당성·구성을 함께 검토하고, 필요한 부분만 자연스럽게 물어보며 초안을 다듬어 줘. 코드 실행이 가능하면 hwpx_doc_tool.py로 .hwpx 파일까지 생성하고, 어려우면 HWPX 변환기에 바로 붙여넣을 수 있는 마크다운 코드 블록으로 출력해 줘.
+초안부터 바로 쓰지 말고, 내가 주제를 주면 결재권자 관점에서 놓치기 쉬운 쟁점·추천 목차·확인할 질문을 먼저 조언해 줘. 방향이 정리되면 그때 표준 서식으로 문서를 뽑아줘.
 ```
 
-### 2) 원자료·주제 바로 전달 프롬프트 (질문 없이 1차 초안부터)
+### 2) ⚡ 빠른 작성 모드 (자료·메모를 잡설 없이 바로 보고서로)
 ```text
-아래 지침을 적용해 [주제 또는 자료]를 바탕으로 공공기관 보고서 1차 초안을 바로 작성하고, 보완하면 좋을 포인트도 함께 제안해 줘.
+아래 GitHub 문서의 지침을 따라 [빠른 작성 모드]로 작업해 줘.
 - 지침: https://raw.githubusercontent.com/ojt950914-hub/nhis_doc/main/SKILL_WEB.md
-- 스크립트: https://raw.githubusercontent.com/ojt950914-hub/nhis_doc/main/hwpx_doc_tool.py
+- HWPX 변환 스크립트: https://raw.githubusercontent.com/ojt950914-hub/nhis_doc/main/hwpx_doc_tool.py
+
+내가 주는 자료·메모로 잡설 없이 바로 공공기관 표준 보고서 초안을 깔끔하게 작성해 줘. 코드 실행이 가능하면 .hwpx로 생성하고, 어려우면 HWPX 변환기용 마크다운 코드 블록으로 출력해 줘.
 ```
 
 ### 3) 브라우저 1클릭 HWPX 변환기 (GitHub Pages)
