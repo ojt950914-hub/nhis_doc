@@ -115,7 +115,8 @@ textarea:focus { outline: none; border-color: #0072B5; background: #FFFFFF; }
       <input id="imgFiles" type="file" accept="image/png" multiple>
     </div>
 
-    <div class="row" style="justify-content:flex-end;">
+    <div class="row" style="justify-content:space-between; align-items:center;">
+      <div id="dlStatus" style="font-size:12.5px; color:var(--muted);"></div>
       <button id="btnBuild" class="btn btn-primary" type="button" onclick="buildAndDownload()">HWPX 파일 생성 및 다운로드</button>
     </div>
   </section>
@@ -644,6 +645,8 @@ function normalizeSvgMarkup(rawSvg) {
   let svg = rawSvg.trim();
   const m = svg.match(/<svg[\s\S]*?<\/svg>/i);
   if (m) svg = m[0];
+  // Escape bare '&' that would break XML SVG loading (e.g. 'R&D', '기획&운영')
+  svg = svg.replace(/&(?!(?:amp|lt|gt|quot|apos|#\d+|#x[0-9a-fA-F]+);)/g, "&amp;");
   if (!/xmlns=/.test(svg)) svg = svg.replace(/<svg/i, '<svg xmlns="http://www.w3.org/2000/svg"');
   let w = 840, h = 360;
   const vb = svg.match(/viewBox\s*=\s*["']\s*[\d.\-]+\s+[\d.\-]+\s+([\d.]+)\s+([\d.]+)\s*["']/i);
@@ -748,39 +751,49 @@ function loadSample(st) {
   runCheck();
 }
 
+let _lastDlUrl = null;
 async function buildAndDownload() {
-  const rawMd = document.getElementById("mdInput").value;
-  if (!rawMd.trim()) { alert("마크다운 내용을 먼저 입력해 주세요."); return; }
-  const style = document.getElementById("styleSel").value;
-  let fname = document.getElementById("fileName").value.trim() || "문서.hwpx";
-  if (!fname.toLowerCase().endsWith(".hwpx")) fname += ".hwpx";
-  const imgMap = {};
-  const files = document.getElementById("imgFiles").files;
-  for (const f of files) {
-    imgMap[f.name] = new Uint8Array(await f.arrayBuffer());
-  }
-  // 인라인 ```svg ... ``` 블록을 3배 고해상도 PNG로 자동 렌더링해 imgMap에 주입
-  const svgTasks = [];
-  let svgIdx = 0;
-  const md = rawMd.replace(SVG_FENCE_RE, (_, body) => {
-    svgIdx += 1;
-    const key = `__svg_${svgIdx}__.png`;
-    svgTasks.push({ key, body });
-    return `\n![도식 ${svgIdx}](${key})\n`;
-  });
-  for (const t of svgTasks) {
-    try {
-      imgMap[t.key] = await renderSvgToPngBytes(t.body, 3);
-    } catch (e) {
-      alert(`인라인 SVG 도식 변환 중 오류(${t.key}): ` + e.message);
+  const stEl = document.getElementById("dlStatus");
+  try {
+    const rawMd = document.getElementById("mdInput").value;
+    if (!rawMd.trim()) { stEl.innerHTML = '<span class="warn">마크다운 내용을 먼저 입력해 주세요.</span>'; return; }
+    stEl.textContent = "HWPX 생성 중...";
+    const style = document.getElementById("styleSel").value;
+    let fname = document.getElementById("fileName").value.trim() || "문서.hwpx";
+    if (!fname.toLowerCase().endsWith(".hwpx")) fname += ".hwpx";
+    const imgMap = {};
+    const files = document.getElementById("imgFiles").files;
+    for (const f of files) {
+      imgMap[f.name] = new Uint8Array(await f.arrayBuffer());
     }
+    const svgTasks = [];
+    let svgIdx = 0;
+    const md = rawMd.replace(SVG_FENCE_RE, (_, body) => {
+      svgIdx += 1;
+      const key = `__svg_${svgIdx}__.png`;
+      svgTasks.push({ key, body });
+      return `\n![도식 ${svgIdx}](${key})\n`;
+    });
+    const svgWarns = [];
+    for (const t of svgTasks) {
+      try {
+        imgMap[t.key] = await renderSvgToPngBytes(t.body, 3);
+      } catch (e) {
+        svgWarns.push(`${t.key}: ${e.message}`);
+      }
+    }
+    const blob = generateHwpxBlob(md, style, imgMap);
+    if (_lastDlUrl) URL.revokeObjectURL(_lastDlUrl);
+    _lastDlUrl = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = _lastDlUrl; a.download = fname;
+    document.body.appendChild(a); a.click(); a.remove();
+    const kb = (blob.size / 1024).toFixed(1);
+    const warnMsg = svgWarns.length ? ` <span class="warn">(SVG 일부 건너뜀: ${xesc(svgWarns.join(", "))})</span>` : "";
+    stEl.innerHTML = `<span class="ok">✓ 생성 완료 (${kb}KB)</span> — 자동 저장이 안 되면 <a href="${_lastDlUrl}" download="${xesc(fname)}" style="color:var(--primary);font-weight:700;">여기 클릭해 수동 저장</a>${warnMsg}`;
+  } catch (err) {
+    stEl.innerHTML = `<span class="warn">⚠ 생성 오류: ${xesc(err && err.message ? err.message : String(err))}</span>`;
   }
-  const blob = generateHwpxBlob(md, style, imgMap);
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url; a.download = fname;
-  document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 2000);
 }
 
 document.getElementById("mdInput").addEventListener("input", runCheck);
