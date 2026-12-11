@@ -120,8 +120,10 @@ def _build_borderfills_xml():
         ("none", N, N, N, N, None),               # 1
         ("plain", N, N, N, N, "none"),            # 2
         ("tbl_frame", N, N, N, N, None),          # 3
-        # 제목박스 (상·하 굵은 네이비/검정 선 + 연배경)
-        ("title_box", N, N, ("SOLID", "0.5 mm", "#1F3A5F"), ("SOLID", "0.5 mm", "#1F3A5F"), "#F4F7FA"),
+        # 공단 원형 3행 제목박스 (상단 이중 장식선 - 흰 배경 제목 - 하단 이중 장식선)
+        ("title_top", N, N, ("SOLID", "0.7 mm", "#1F3A5F"), ("SOLID", "0.12 mm", "#94A3B8"), "#F4F7FA"),
+        ("title_mid", N, N, N, N, "#FFFFFF"),
+        ("title_bot", N, N, ("SOLID", "0.12 mm", "#94A3B8"), ("SOLID", "0.7 mm", "#1F3A5F"), "#F4F7FA"),
         # 1단 헤더 (상 0.4mm, 하 이중선 0.7mm, #F2F2F2)
         ("h_l", N, S1, S4, DB, G),
         ("h_m", S1, S1, S4, DB, G),
@@ -519,11 +521,13 @@ def cmd_from_md(args):
                 + "</hp:tr>",
             ]
             return wrap_tbl_p(4, 3, rows, BODY_W, 6000)
-        # 기본 보고서형 (plan / result / meeting): 공단 표준 HY헤드라인M 20pt 제목 박스
+        # 기본 보고서형 (plan / result / meeting): 공단 원형 3행 장식선 + HY헤드라인M 20pt 제목 박스
         rows = [
-            "<hp:tr>" + mk_cell_xml(0, 0, BODY_W, 2600, BF["title_box"], [mk_p(PS["tbl_c"], [(CS["title"], title_txt)])], pad=(360, 340)) + "</hp:tr>"
+            "<hp:tr>" + mk_cell_xml(0, 0, BODY_W, 240, BF["title_top"], [mk_p(PS["gap"], [(CS["gap_sm"], "")])], pad=(40, 100)) + "</hp:tr>",
+            "<hp:tr>" + mk_cell_xml(0, 1, BODY_W, 2400, BF["title_mid"], [mk_p(PS["tbl_c"], [(CS["title"], title_txt)])], pad=(300, 340)) + "</hp:tr>",
+            "<hp:tr>" + mk_cell_xml(0, 2, BODY_W, 240, BF["title_bot"], [mk_p(PS["gap"], [(CS["gap_sm"], "")])], pad=(40, 100)) + "</hp:tr>",
         ]
-        return wrap_tbl_p(1, 1, rows, BODY_W, 2600)
+        return wrap_tbl_p(3, 1, rows, BODY_W, 2880)
 
     def mk_table_xml(headers, rows_data, aligns, hi_rows):
         n_cols = len(headers)

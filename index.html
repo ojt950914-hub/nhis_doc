@@ -243,7 +243,9 @@ function buildHeader(style) {
         S7N=["SOLID","0.7 mm","#1F3A5F"], DB=["DOUBLE_SLIM","0.7 mm","#000000"], G="#F2F2F2", HI="#F8FAFC";
   const bfSpecs = [
     ["none",N,N,N,N,null],["plain",N,N,N,N,"none"],["tbl_frame",N,N,N,N,null],
-    ["title_box",N,N,["SOLID","0.5 mm","#1F3A5F"],["SOLID","0.5 mm","#1F3A5F"],"#F4F7FA"],
+    ["title_top",N,N,["SOLID","0.7 mm","#1F3A5F"],["SOLID","0.12 mm","#94A3B8"],"#F4F7FA"],
+    ["title_mid",N,N,N,N,"#FFFFFF"],
+    ["title_bot",N,N,["SOLID","0.12 mm","#94A3B8"],["SOLID","0.7 mm","#1F3A5F"],"#F4F7FA"],
     ["h_l",N,S1,S4,DB,G],["h_m",S1,S1,S4,DB,G],["h_r",S1,N,S4,DB,G],
     ["ht_l",N,S1,S4,S1,G],["ht_m",S1,S1,S4,S1,G],["ht_r",S1,N,S4,S1,G],
     ["hb_l",N,S1,S1,DB,G],["hb_m",S1,S1,S1,DB,G],["hb_r",S1,N,S1,DB,G],
@@ -426,7 +428,11 @@ function generateHwpxBlob(mdText, style, imgMap) {
         "<hp:tr>" + mkCell(0,3,BODY_W,2400,BF.pr_hl,[mkP(PS.tbl_c,[[CS.pr_hl_t,titleTxt]])],3,1,false,[280,280]) + "</hp:tr>"
       ], BODY_W, 6000);
     }
-    return wrapTbl(1, 1, ["<hp:tr>" + mkCell(0,0,BODY_W,2600,BF.title_box,[mkP(PS.tbl_c,[[CS.title,titleTxt]])],1,1,false,[360,340]) + "</hp:tr>"], BODY_W, 2600);
+    return wrapTbl(3, 1, [
+      "<hp:tr>" + mkCell(0,0,BODY_W,240,BF.title_top,[mkP(PS.gap,[[CS.gap_sm,""]])],1,1,false,[40,100]) + "</hp:tr>",
+      "<hp:tr>" + mkCell(0,1,BODY_W,2400,BF.title_mid,[mkP(PS.tbl_c,[[CS.title,titleTxt]])],1,1,false,[300,340]) + "</hp:tr>",
+      "<hp:tr>" + mkCell(0,2,BODY_W,240,BF.title_bot,[mkP(PS.gap,[[CS.gap_sm,""]])],1,1,false,[40,100]) + "</hp:tr>"
+    ], BODY_W, 2880);
   }
 
   function mkTable(headers, rowsData, aligns, hiRows) {
