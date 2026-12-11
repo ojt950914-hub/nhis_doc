@@ -1,42 +1,36 @@
-# 공공기관 공문서·보고서(HWPX) 웹 AI 공용 스킬
+# 공공기관 보고서·공문서 작성 지원 스킬 (HWPX 호환)
 
-외부 인터넷망의 **Gemini · ChatGPT · Claude**에서 파일 업로드 없이 **GitHub URL만으로 불러와** 대한민국 공공기관 표준 서식의 한글 문서(`.hwpx`)를 작성하는 오픈 스킬 패키지입니다.
+외부 인터넷망의 **Gemini · ChatGPT · Claude**에서 파일 업로드 없이 **GitHub URL만으로 불러와**, 선임 기획 파트너와 대화하듯 보고서를 구체화하고 대한민국 공공기관 표준 한글 문서(`.hwpx`)로 완성하는 오픈 스킬 패키지입니다.
+
+> **핵심 철학**: 형식(마크다운·HWPX 변환 규격 및 공공기관 문체·팩트 원칙)은 엄격하게 유지하되, 질문·목차·논리 보완 과정은 상황에 맞게 유연하게 상호작용하며 문서를 함께 고도화합니다.
 
 ## 포함된 파일
-- `SKILL_WEB.md`: 웹 AI가 한 번에 읽는 통합 지침서 (0단계 브리핑 + 8종 블루프린트 + 문체·표·도식 기준)
+- `SKILL_WEB.md`: 웹 AI용 통합 지침서 (상호작용 기반 기획·검토 원칙 + 유연한 목차 가이드 + 마크다운·표·도식 규격 + `.hwpx` 생성 방법)
 - `hwpx_doc_tool.py`: 외부 패키지·Windows·한컴 COM 없이 순수 Python 표준 라이브러리만으로 `.hwpx`를 생성·검증하는 CLI 도구
-- `index.html`: **GitHub Pages용 브라우저 단독 `.hwpx` 변환기** (무료 웹 Gemini 등 코드 실행이 안 되는 환경에서 마크다운만 붙여넣으면 1클릭 `.hwpx` 저장 — 외부 서버 전송·설치·CDN 의존성 0건)
+- `index.html`: **GitHub Pages용 브라우저 단독 `.hwpx` 변환기** (코드 실행이 제한된 웹 AI에서 마크다운만 복사해 붙여넣으면 1클릭 `.hwpx` 저장 — 외부 서버 전송·설치·CDN 의존성 0건)
 
 ---
 
-## 다른 직원에게 공유하는 사용법 (파일 업로드 불필요)
+## 사용법 (파일 업로드 불필요)
 
 아래 프롬프트를 **Gemini · ChatGPT · Claude 채팅창에 그대로 붙여넣기**하면 됩니다.
 
-### 1) 일반 작성 프롬프트 (0단계 브리핑부터 시작)
+### 1) 대화형 협업 프롬프트 (기획·검토·고도화 함께 진행)
 ```text
-아래 GitHub 문서의 지침을 그대로 따라 공공기관 보고서를 작성해 줘.
+아래 GitHub 문서의 지침을 따라 나의 보고서 작성 파트너로 협업해 줘.
 - 지침: https://raw.githubusercontent.com/ojt950914-hub/nhis_doc/main/SKILL_WEB.md
 - HWPX 변환 스크립트: https://raw.githubusercontent.com/ojt950914-hub/nhis_doc/main/hwpx_doc_tool.py
 
-먼저 0단계 사전 브리핑 질문부터 해 주고, 내 답변을 받은 뒤 hwpx_doc_tool.py로 .hwpx 파일을 생성·검증해서 다운로드할 수 있게 해 줘.
+주제와 자료를 주면 보고받는 사람 관점에서 논리·타당성·구성을 함께 검토하고, 필요한 부분만 자연스럽게 물어보며 초안을 다듬어 줘. 코드 실행이 가능하면 hwpx_doc_tool.py로 .hwpx 파일까지 생성하고, 어려우면 HWPX 변환기에 바로 붙여넣을 수 있는 마크다운 코드 블록으로 출력해 줘.
 ```
 
-### 2) 바로 작성 프롬프트 (주제·자료가 이미 있을 때)
+### 2) 원자료·주제 바로 전달 프롬프트 (질문 없이 1차 초안부터)
 ```text
-아래 지침과 스크립트를 불러와 [주제: ○○○ 추진계획(안)]을 2~3쪽 분량의 .hwpx 파일로 작성·검증해 줘.
+아래 지침을 적용해 [주제 또는 자료]를 바탕으로 공공기관 보고서 1차 초안을 바로 작성하고, 보완하면 좋을 포인트도 함께 제안해 줘.
 - 지침: https://raw.githubusercontent.com/ojt950914-hub/nhis_doc/main/SKILL_WEB.md
 - 스크립트: https://raw.githubusercontent.com/ojt950914-hub/nhis_doc/main/hwpx_doc_tool.py
 ```
 
 ### 3) 브라우저 1클릭 HWPX 변환기 (GitHub Pages)
 - 무료 웹 Gemini 등 코드 실행이 꺼진 환경에서는 AI가 출력한 마크다운만 복사해 아래 페이지에 붙여넣으면 1클릭으로 `.hwpx`가 저장됩니다(100% 브라우저 로컬 처리, 서버 전송 0건):
-  - `https://ojt950914-hub.github.io/nhis_doc/` *(저장소 `Settings → Pages → Branch: main` 활성화 시 바로 사용 가능)*
-
----
-
-## GitHub 배포 방법 (최초 1회, 2분)
-1. GitHub에서 새 **Public 저장소** 생성 (예: `gongmun-hwpx-skill`)
-2. 이 폴더(`public-gongmun-skill/`) 안의 3개 파일(`SKILL_WEB.md`, `hwpx_doc_tool.py`, `README.md`)만 업로드(Push)
-   - *주의: 공개 저장소에는 기관 내부 민감정보·실제 업무 데이터·내부 연락처를 절대 올리지 마세요.*
-3. 위 프롬프트의 `<YOUR_ID>/<REPO>`를 본인 저장소 주소로 바꿔 동료들에게 메신저로 공유
+  - `https://ojt950914-hub.github.io/nhis_doc/`
