@@ -98,18 +98,19 @@ textarea:focus { outline: none; border-color: #0072B5; background: #FFFFFF; }
         <input id="fileName" type="text" value="공공기관_보고서_초안.hwpx" style="width:210px;">
       </div>
       <div class="row">
+        <button class="btn btn-sub" type="button" onclick="pasteClipboard()">📋 클립보드 붙여넣기</button>
         <button class="btn btn-sub" type="button" onclick="loadSample('plan')">계획안 예시</button>
         <button class="btn btn-sub" type="button" onclick="loadSample('official')">시행공문 예시</button>
         <button class="btn btn-sub" type="button" onclick="loadSample('press')">보도자료 예시</button>
       </div>
     </div>
 
-    <textarea id="mdInput" placeholder="웹 Gemini / ChatGPT / Claude에서 생성한 마크다운 초안을 여기에 붙여넣으세요..."></textarea>
+    <textarea id="mdInput" placeholder="웹 Gemini / ChatGPT / Claude에서 생성한 마크다운 초안을 여기에 붙여넣으세요... (```svg ... ``` 도식 블록도 자동으로 3배 고해상도 PNG로 삽입됩니다)"></textarea>
 
     <div class="file-row">
       <div>
-        <strong>도식·차트 PNG 첨부 (선택, 로컬 브라우저 내 처리)</strong>:
-        마크다운에 <code>![도식](파일명.png)</code>를 넣은 경우 해당 PNG를 선택하면 HWPX 안에 자동 삽입됩니다.
+        <strong>도식·차트 자동 삽입 (로컬 브라우저 처리)</strong>:
+        마크다운 안의 <code>```svg ... ```</code> 블록은 자동으로 3배 고해상도 PNG로 변환·삽입되며, 별도 <code>![도식](파일명.png)</code> 파일도 첨부할 수 있습니다.
       </div>
       <input id="imgFiles" type="file" accept="image/png" multiple>
     </div>
@@ -122,6 +123,11 @@ textarea:focus { outline: none; border-color: #0072B5; background: #FFFFFF; }
   <aside class="card">
     <div class="sec-title">실시간 공문 표기 · 초안 점검</div>
     <div id="checkOut" class="check-box">마크다운을 입력하면 자동으로 점검합니다.</div>
+
+    <div id="svgPreviewWrap" style="display:none; margin-top:6px;">
+      <div class="sec-title">인라인 SVG 도식 미리보기 (3배 고해상도 자동 삽입)</div>
+      <div id="svgPreviewBox" style="display:flex; flex-direction:column; gap:8px; background:#fff; border:1px solid var(--border); border-radius:8px; padding:8px;"></div>
+    </div>
 
     <div class="sec-title" style="margin-top:6px;">지원 문법 요약</div>
     <div class="hint">
@@ -374,7 +380,8 @@ function generateHwpxBlob(mdText, style, imgMap) {
     return out;
   }
   function mkP(psId, chunks, pageBreak=false, firstSec=false) {
-    const secPr = firstSec ? '<hp:secPr id="" textDirection="HORIZONTAL" spaceColumns="1134" tabStop="8000" tabStopVal="4000" tabStopUnit="HWPUNIT" outlineShapeIDRef="1" memoShapeIDRef="0" textVerticalWidthHead="0" masterPageCnt="0"><hp:grid lineGrid="0" charGrid="0" wonggojiFormat="0"/><hp:startNum pageStartsOn="BOTH" page="0" pic="0" tbl="0" equation="0"/><hp:visibility hideFirstHeader="0" hideFirstFooter="0" hideFirstMasterPage="0" border="SHOW_ALL" fill="SHOW_ALL" hideFirstPageNum="0" hideFirstEmptyLine="0" showLineNumber="0"/><hp:lineNumberShape restartType="0" countBy="0" distance="0" startNumber="0"/><hp:pagePr landscape="WIDELY" width="59528" height="84188" gutterType="LEFT_ONLY"><hp:margin header="2835" footer="2835" gutter="0" left="5669" right="5669" top="4252" bottom="2835"/></hp:pagePr><hp:footNotePr><hp:autoNumFormat type="DIGIT" userChar="" prefixChar="" suffixChar=")" supscript="0"/><hp:noteLine length="-1" type="SOLID" width="0.12 mm" color="#000000"/><hp:noteSpacing betweenNotes="283" belowLine="567" aboveLine="850"/><hp:numbering type="CONTINUOUS" newNum="1"/><hp:placement place="EACH_COLUMN" beneathText="0"/></hp:footNotePr><hp:endNotePr><hp:autoNumFormat type="DIGIT" userChar="" prefixChar="" suffixChar=")" supscript="0"/><hp:noteLine length="14692344" type="SOLID" width="0.12 mm" color="#000000"/><hp:noteSpacing betweenNotes="0" belowLine="567" aboveLine="850"/><hp:numbering type="CONTINUOUS" newNum="1"/><hp:placement place="END_OF_DOCUMENT" beneathText="0"/></hp:endNotePr><hp:pageBorderFill type="BOTH" borderFillIDRef="1" textBorder="PAPER" headerInside="0" footerInside="0" fillArea="PAPER"><hp:offset left="1417" right="1417" top="1417" bottom="1417"/></hp:pageBorderFill></hp:secPr><hp:ctrl><hp:colPr id="" type="NEWSPAPER" layout="LEFT" colCount="1" sameSz="1" sameGap="0"/></hp:ctrl>' : "";
+    const pageNumCtrl = (firstSec && style !== "official") ? '<hp:ctrl><hp:pageNum pos="BOTTOM_CENTER" formatType="DIGIT" sideChar="-"/></hp:ctrl>' : "";
+    const secPr = firstSec ? '<hp:secPr id="" textDirection="HORIZONTAL" spaceColumns="1134" tabStop="8000" tabStopVal="4000" tabStopUnit="HWPUNIT" outlineShapeIDRef="1" memoShapeIDRef="0" textVerticalWidthHead="0" masterPageCnt="0"><hp:grid lineGrid="0" charGrid="0" wonggojiFormat="0"/><hp:startNum pageStartsOn="BOTH" page="0" pic="0" tbl="0" equation="0"/><hp:visibility hideFirstHeader="0" hideFirstFooter="0" hideFirstMasterPage="0" border="SHOW_ALL" fill="SHOW_ALL" hideFirstPageNum="0" hideFirstEmptyLine="0" showLineNumber="0"/><hp:lineNumberShape restartType="0" countBy="0" distance="0" startNumber="0"/><hp:pagePr landscape="WIDELY" width="59528" height="84188" gutterType="LEFT_ONLY"><hp:margin header="2835" footer="2835" gutter="0" left="5669" right="5669" top="4252" bottom="2835"/></hp:pagePr><hp:footNotePr><hp:autoNumFormat type="DIGIT" userChar="" prefixChar="" suffixChar=")" supscript="0"/><hp:noteLine length="-1" type="SOLID" width="0.12 mm" color="#000000"/><hp:noteSpacing betweenNotes="283" belowLine="567" aboveLine="850"/><hp:numbering type="CONTINUOUS" newNum="1"/><hp:placement place="EACH_COLUMN" beneathText="0"/></hp:footNotePr><hp:endNotePr><hp:autoNumFormat type="DIGIT" userChar="" prefixChar="" suffixChar=")" supscript="0"/><hp:noteLine length="14692344" type="SOLID" width="0.12 mm" color="#000000"/><hp:noteSpacing betweenNotes="0" belowLine="567" aboveLine="850"/><hp:numbering type="CONTINUOUS" newNum="1"/><hp:placement place="END_OF_DOCUMENT" beneathText="0"/></hp:endNotePr><hp:pageBorderFill type="BOTH" borderFillIDRef="1" textBorder="PAPER" headerInside="0" footerInside="0" fillArea="PAPER"><hp:offset left="1417" right="1417" top="1417" bottom="1417"/></hp:pageBorderFill></hp:secPr><hp:ctrl><hp:colPr id="" type="NEWSPAPER" layout="LEFT" colCount="1" sameSz="1" sameGap="0"/></hp:ctrl>' + pageNumCtrl : "";
     const runs = chunks.map(([c, t], idx) => `<hp:run charPrIDRef="${c}">${firstSec && idx===0 ? secPr : ""}${t ? `<hp:t>${xesc(t)}</hp:t>` : "<hp:t/>"}</hp:run>`).join("");
     return `<hp:p id="${nextId()}" paraPrIDRef="${psId}" styleIDRef="0" pageBreak="${pageBreak?1:0}" columnBreak="0" merged="0">${runs}</hp:p>`;
   }
@@ -438,9 +445,27 @@ function generateHwpxBlob(mdText, style, imgMap) {
 
   function mkTable(headers, rowsData, aligns, hiRows) {
     const nc = headers.length, nr = 1 + rowsData.length, allRows = [headers, ...rowsData];
-    const clen = s => (s.trim()==="<<"||s.trim()==="^^") ? 2 : Math.max(2, ...stripMd(s).split(/<br\s*\/?>/i).map(x=>x.trim().length));
-    const lens = headers.map((h, c) => Math.max(clen(h), ...rowsData.map(r=>clen(r[c]||"")), c===0 ? 6 : 4));
-    const weights = lens.map(l => Math.min(l, 55) + 4), sw = weights.reduce((a,b)=>a+b,0);
+    const vlen = s => {
+      if (!s || s.trim()==="<<" || s.trim()==="^^") return 0;
+      let best = 0;
+      for (const pt of stripMd(s).split(/<br\s*\/?>/i)) {
+        let w = 0;
+        for (const ch of pt.trim()) w += (ch.charCodeAt(0) > 127 ? 1.0 : 0.55);
+        if (w > best) best = w;
+      }
+      return best;
+    };
+    const weights = headers.map((h, c) => {
+      const hw = vlen(h);
+      const dws = rowsData.map(r => vlen(r[c]||"")).filter(v => v > 0);
+      const mx = dws.length ? Math.max(...dws) : hw;
+      const avg = dws.length ? (dws.reduce((a,b)=>a+b,0) / dws.length) : hw;
+      const floorW = Math.min(Math.max(hw + 1.8, 4.5), 13.0);
+      let eff = Math.max(floorW, Math.min(mx * 0.72 + avg * 0.28, 42.0));
+      if (c === 0 && mx <= 8.5) eff = Math.min(eff, Math.max(floorW, mx + 1.8));
+      return eff + 1.5;
+    });
+    const sw = weights.reduce((a,b)=>a+b,0);
     const widths = weights.map(w => Math.floor(BODY_W * w / sw));
     widths[nc-1] = BODY_W - widths.slice(0,-1).reduce((a,b)=>a+b,0);
     const nHdr = (nr >= 3 && (headers.some(c=>c.trim()==="<<") || allRows[1].some(c=>c.trim()==="^^"))) ? 2 : 1;
@@ -612,10 +637,71 @@ function generateHwpxBlob(mdText, style, imgMap) {
   return makeZip(entries);
 }
 
-// ── 실시간 점검 ──
+// ── 인라인 ```svg ... ``` 블록 추출 및 3배 고해상도 PNG 변환 ──
+const SVG_FENCE_RE = /```svg\s*\r?\n([\s\S]*?)```/gi;
+
+function normalizeSvgMarkup(rawSvg) {
+  let svg = rawSvg.trim();
+  const m = svg.match(/<svg[\s\S]*?<\/svg>/i);
+  if (m) svg = m[0];
+  if (!/xmlns=/.test(svg)) svg = svg.replace(/<svg/i, '<svg xmlns="http://www.w3.org/2000/svg"');
+  let w = 840, h = 360;
+  const vb = svg.match(/viewBox\s*=\s*["']\s*[\d.\-]+\s+[\d.\-]+\s+([\d.]+)\s+([\d.]+)\s*["']/i);
+  if (vb) { w = Math.max(200, Math.round(parseFloat(vb[1]))); h = Math.max(120, Math.round(parseFloat(vb[2]))); }
+  else {
+    const mw = svg.match(/\bwidth\s*=\s*["'](\d+)/i), mh = svg.match(/\bheight\s*=\s*["'](\d+)/i);
+    if (mw) w = Math.max(200, parseInt(mw[1], 10));
+    if (mh) h = Math.max(120, parseInt(mh[1], 10));
+  }
+  if (!/\bwidth\s*=/.test(svg.slice(0, 260))) svg = svg.replace(/<svg/i, `<svg width="${w}" height="${h}"`);
+  return { svg, w, h };
+}
+
+function renderSvgToPngBytes(rawSvg, scale = 3) {
+  return new Promise((resolve, reject) => {
+    const { svg, w, h } = normalizeSvgMarkup(rawSvg);
+    const blob = new Blob([svg], { type: "image/svg+xml;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const canvas = document.createElement("canvas");
+        canvas.width = w * scale;
+        canvas.height = h * scale;
+        const ctx = canvas.getContext("2d");
+        ctx.fillStyle = "#FFFFFF";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.scale(scale, scale);
+        ctx.drawImage(img, 0, 0, w, h);
+        URL.revokeObjectURL(url);
+        canvas.toBlob(async (pngBlob) => {
+          if (!pngBlob) { reject(new Error("SVG PNG 변환 실패")); return; }
+          resolve(new Uint8Array(await pngBlob.arrayBuffer()));
+        }, "image/png");
+      } catch (err) { URL.revokeObjectURL(url); reject(err); }
+    };
+    img.onerror = (e) => { URL.revokeObjectURL(url); reject(new Error("SVG 이미지 로드 실패")); };
+    img.src = url;
+  });
+}
+
+async function pasteClipboard() {
+  try {
+    const txt = await navigator.clipboard.readText();
+    if (!txt || !txt.trim()) { alert("클립보드에 텍스트가 없습니다."); return; }
+    document.getElementById("mdInput").value = txt;
+    runCheck();
+  } catch (e) {
+    alert("브라우저 클립보드 권한이 필요합니다. 입력창에서 Ctrl+V로 붙여넣어 주세요.");
+  }
+}
+
+// ── 실시간 점검 + SVG 미리보기 ──
 function runCheck() {
   const txt = document.getElementById("mdInput").value;
-  const lines = txt.split(/\r?\n/), warns = [], slots = [];
+  const svgs = [];
+  const txtNoSvg = txt.replace(SVG_FENCE_RE, (_, body) => { svgs.push(body); return ""; });
+  const lines = txtNoSvg.split(/\r?\n/), warns = [], slots = [];
   const buzz = ["체급","투트랙","패러다임","퀀텀점프","전방위적","시너지 극대화"];
   lines.forEach((raw, idx) => {
     const s = raw.trim(); if (!s) return;
@@ -630,9 +716,23 @@ function runCheck() {
   let html = warns.length === 0
     ? `<div class="ok">✓ 표기 · 문체 점검 이상 없음 (0건)</div>`
     : `<div class="warn">⚠ 점검 항목 ${warns.length}건</div>` + warns.map(w => `<div>• ${xesc(w)}</div>`).join("");
+  if (svgs.length) html += `<div class="ok" style="margin-top:4px;">✓ 인라인 SVG 도식 ${svgs.length}건 감지 (HWPX 저장 시 3배 고해상도 PNG 자동 삽입)</div>`;
   const uniq = [...new Set(slots)];
   if (uniq.length) html += `<div class="info"><strong>작성자 입력 필요 슬롯 (${uniq.length}건):</strong> ${xesc(uniq.slice(0,10).join(", "))}${uniq.length>10?" ...":""}</div>`;
   el.innerHTML = html;
+
+  const pWrap = document.getElementById("svgPreviewWrap");
+  const pBox = document.getElementById("svgPreviewBox");
+  if (svgs.length) {
+    pWrap.style.display = "block";
+    pBox.innerHTML = svgs.map((raw, i) => {
+      const { svg } = normalizeSvgMarkup(raw);
+      return `<div style="border:1px solid #E5EBF2; border-radius:6px; padding:6px; overflow:hidden;"><div style="font-size:11px; color:#5A6878; margin-bottom:4px;">도식 ${i+1}</div><div style="width:100%; overflow-x:auto;">${svg.replace(/<svg/i, '<svg style="width:100%;height:auto;display:block;"')}</div></div>`;
+    }).join("");
+  } else {
+    pWrap.style.display = "none";
+    pBox.innerHTML = "";
+  }
 }
 
 const SAMPLES = {
@@ -649,8 +749,8 @@ function loadSample(st) {
 }
 
 async function buildAndDownload() {
-  const md = document.getElementById("mdInput").value;
-  if (!md.trim()) { alert("마크다운 내용을 먼저 입력해 주세요."); return; }
+  const rawMd = document.getElementById("mdInput").value;
+  if (!rawMd.trim()) { alert("마크다운 내용을 먼저 입력해 주세요."); return; }
   const style = document.getElementById("styleSel").value;
   let fname = document.getElementById("fileName").value.trim() || "문서.hwpx";
   if (!fname.toLowerCase().endsWith(".hwpx")) fname += ".hwpx";
@@ -658,6 +758,22 @@ async function buildAndDownload() {
   const files = document.getElementById("imgFiles").files;
   for (const f of files) {
     imgMap[f.name] = new Uint8Array(await f.arrayBuffer());
+  }
+  // 인라인 ```svg ... ``` 블록을 3배 고해상도 PNG로 자동 렌더링해 imgMap에 주입
+  const svgTasks = [];
+  let svgIdx = 0;
+  const md = rawMd.replace(SVG_FENCE_RE, (_, body) => {
+    svgIdx += 1;
+    const key = `__svg_${svgIdx}__.png`;
+    svgTasks.push({ key, body });
+    return `\n![도식 ${svgIdx}](${key})\n`;
+  });
+  for (const t of svgTasks) {
+    try {
+      imgMap[t.key] = await renderSvgToPngBytes(t.body, 3);
+    } catch (e) {
+      alert(`인라인 SVG 도식 변환 중 오류(${t.key}): ` + e.message);
+    }
   }
   const blob = generateHwpxBlob(md, style, imgMap);
   const url = URL.createObjectURL(blob);

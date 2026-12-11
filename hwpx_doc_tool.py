@@ -444,6 +444,7 @@ def cmd_from_md(args):
                 '<hp:offset left="1417" right="1417" top="1417" bottom="1417"/></hp:pageBorderFill>'
                 "</hp:secPr>"
                 '<hp:ctrl><hp:colPr id="" type="NEWSPAPER" layout="LEFT" colCount="1" sameSz="1" sameGap="0"/></hp:ctrl>'
+                + ("" if style == "official" else '<hp:ctrl><hp:pageNum pos="BOTTOM_CENTER" formatType="DIGIT" sideChar="-"/></hp:ctrl>')
             )
         runs = []
         for idx, (cs_id, txt) in enumerate(chunks):
@@ -541,14 +542,28 @@ def cmd_from_md(args):
         n_rows = 1 + len(rows_data)
         all_rows = [headers] + rows_data
 
-        def _clen(s):
+        def _vlen(s):
             if s.strip() in ("<<", "^^"):
-                return 2
+                return 0.0
             pts = re.split(r"<br\s*/?>", _strip_md(s), flags=re.I)
-            return max((len(pt.strip()) for pt in pts), default=2)
+            best = 0.0
+            for pt in pts:
+                w = sum(1.0 if ord(ch) > 127 else 0.55 for ch in pt.strip())
+                if w > best:
+                    best = w
+            return best
 
-        lens = [max(_clen(headers[c]), max((_clen(r[c]) for r in rows_data), default=2), 6 if c == 0 else 4) for c in range(n_cols)]
-        weights = [min(l, 55) + 4 for l in lens]
+        weights = []
+        for c in range(n_cols):
+            hw = _vlen(headers[c])
+            dws = [_vlen(r[c]) for r in rows_data if _vlen(r[c]) > 0]
+            mx = max(dws, default=hw)
+            avg = (sum(dws) / len(dws)) if dws else hw
+            floor_w = min(max(hw + 1.8, 4.5), 13.0)
+            eff = max(floor_w, min(mx * 0.72 + avg * 0.28, 42.0))
+            if c == 0 and mx <= 8.5:
+                eff = min(eff, max(floor_w, mx + 1.8))
+            weights.append(eff + 1.5)
         sw = sum(weights)
         widths = [int(BODY_W * w / sw) for w in weights]
         widths[-1] = BODY_W - sum(widths[:-1])

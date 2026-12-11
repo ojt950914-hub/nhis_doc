@@ -5,9 +5,10 @@
 > **핵심 철학**: 형식(마크다운·HWPX 변환 규격 및 공공기관 문체·팩트 원칙)은 엄격하게 유지하되, 질문·목차·논리 보완 과정은 상황에 맞게 유연하게 상호작용하며 문서를 함께 고도화합니다.
 
 ## 포함된 파일
-- `SKILL_WEB.md`: 웹 AI용 통합 지침서 (상호작용 기반 기획·검토 원칙 + 유연한 목차 가이드 + 마크다운·표·도식 규격 + `.hwpx` 생성 방법)
-- `hwpx_doc_tool.py`: 외부 패키지·Windows·한컴 COM 없이 순수 Python 표준 라이브러리만으로 `.hwpx`를 생성·검증하는 CLI 도구
-- `index.html`: **GitHub Pages용 브라우저 단독 `.hwpx` 변환기** (코드 실행이 제한된 웹 AI에서 마크다운만 복사해 붙여넣으면 1클릭 `.hwpx` 저장 — 외부 서버 전송·설치·CDN 의존성 0건)
+- `SKILL_WEB.md`: 웹 AI용 통합 지침서 (시작 시 모드 선택 + 빠른 작성 / 기획·조언 2모드 + 마크다운·표·인라인 SVG 도식 규격)
+- `GPT_GEM_INSTRUCTIONS.md`: **ChatGPT Custom GPTs · Google Gemini Gems 원클릭 등록용 시스템 지침** (한 번만 복붙해 등록하면 매번 URL 입력 불필요)
+- `hwpx_doc_tool.py`: 외부 패키지·Windows·한컴 COM 없이 순수 Python 표준 라이브러리만으로 `.hwpx`를 생성·검증하는 CLI 도구 (지능형 표 열폭 배분 + 하단 `- 1 -` 쪽번호)
+- `index.html`: **GitHub Pages용 브라우저 단독 `.hwpx` 변환기** (마크다운 붙여넣기 1클릭 `.hwpx` 저장 + **인라인 ```` ```svg ```` 도식 자동 3배 고해상도 PNG 변환·삽입** 및 실시간 미리보기 — 외부 서버 전송 0건)
 
 ---
 
