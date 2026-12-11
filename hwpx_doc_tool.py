@@ -253,7 +253,14 @@ def _build_charprops_xml(style: str):
 
 def _parapr_xml(pid: int, align: str = "JUSTIFY", left: int = 0, indent: int = 0, ls: int = 160,
                 kwn: int = 0, break_nonlatin: str = "BREAK_WORD") -> str:
-    margin_block = (
+    # HWPX <hp:case HwpUnitChar> uses 1pt=100 HWPUNIT (half of HWPML's 1pt=200 <hp:default> scale)
+    margin_huc = (
+        f'<hh:margin><hc:intent value="{indent // 2}" unit="HWPUNIT"/>'
+        f'<hc:left value="{left // 2}" unit="HWPUNIT"/><hc:right value="0" unit="HWPUNIT"/>'
+        '<hc:prev value="0" unit="HWPUNIT"/><hc:next value="0" unit="HWPUNIT"/></hh:margin>'
+        f'<hh:lineSpacing type="PERCENT" value="{ls}" unit="HWPUNIT"/>'
+    )
+    margin_def = (
         f'<hh:margin><hc:intent value="{indent}" unit="HWPUNIT"/>'
         f'<hc:left value="{left}" unit="HWPUNIT"/><hc:right value="0" unit="HWPUNIT"/>'
         '<hc:prev value="0" unit="HWPUNIT"/><hc:next value="0" unit="HWPUNIT"/></hh:margin>'
@@ -267,8 +274,8 @@ def _parapr_xml(pid: int, align: str = "JUSTIFY", left: int = 0, indent: int = 0
         f'<hh:breakSetting breakLatinWord="KEEP_WORD" breakNonLatinWord="{break_nonlatin}" '
         f'widowOrphan="0" keepWithNext="{kwn}" keepLines="0" pageBreakBefore="0" lineWrap="BREAK"/>'
         '<hh:autoSpacing eAsianEng="0" eAsianNum="0"/>'
-        f'<hp:switch><hp:case hp:required-namespace="http://www.hancom.co.kr/hwpml/2016/HwpUnitChar">{margin_block}</hp:case>'
-        f'<hp:default>{margin_block}</hp:default></hp:switch>'
+        f'<hp:switch><hp:case hp:required-namespace="http://www.hancom.co.kr/hwpml/2016/HwpUnitChar">{margin_huc}</hp:case>'
+        f'<hp:default>{margin_def}</hp:default></hp:switch>'
         '<hh:border borderFillIDRef="2" offsetLeft="0" offsetRight="0" offsetTop="0" offsetBottom="0" connect="0" ignoreMargin="0"/>'
         "</hh:paraPr>"
     )
