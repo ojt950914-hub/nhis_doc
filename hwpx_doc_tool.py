@@ -195,18 +195,18 @@ def _build_borderfills_xml():
         ("pr_val", ("SOLID", "0.12 mm", "#CBD5E1"), ("SOLID", "0.12 mm", "#CBD5E1"),
          ("SOLID", "0.12 mm", "#CBD5E1"), ("SOLID", "0.12 mm", "#CBD5E1"), "#FFFFFF"),
         ("pr_hl", N, N, ("SOLID", "0.5 mm", "#1F3A5F"), ("SOLID", "0.5 mm", "#1F3A5F"), "#F8FAFC"),
-        # 한글 네이티브 시각 개체 ([흐름]/[로드맵]/[간트]/[비교]/[체계])
+        # 한글 네이티브 시각 개체 (HwpAssistant 스타일: 여백·연한 톤·흰 본문·깔끔한 대비)
         ("vo_hdr", ("SOLID", "0.25 mm", "#1F4E79"), ("SOLID", "0.25 mm", "#1F4E79"),
          ("SOLID", "0.25 mm", "#1F4E79"), ("SOLID", "0.25 mm", "#1F4E79"), "#1F4E79"),
-        ("vo_hdr2", ("SOLID", "0.25 mm", "#2B7A78"), ("SOLID", "0.25 mm", "#2B7A78"),
-         ("SOLID", "0.25 mm", "#2B7A78"), ("SOLID", "0.25 mm", "#2B7A78"), "#2B7A78"),
-        ("vo_hdr_g", ("SOLID", "0.25 mm", "#64748B"), ("SOLID", "0.25 mm", "#64748B"),
-         ("SOLID", "0.25 mm", "#64748B"), ("SOLID", "0.25 mm", "#64748B"), "#64748B"),
-        ("vo_body", ("SOLID", "0.2 mm", "#CBD5E1"), ("SOLID", "0.2 mm", "#CBD5E1"),
-         ("SOLID", "0.2 mm", "#CBD5E1"), ("SOLID", "0.2 mm", "#CBD5E1"), "#F8FAFC"),
-        ("vo_gan_on", ("SOLID", "0.12 mm", "#CBD5E1"), ("SOLID", "0.12 mm", "#CBD5E1"),
-         ("SOLID", "0.12 mm", "#CBD5E1"), ("SOLID", "0.12 mm", "#CBD5E1"), "#1F4E79"),
-        ("vo_gan_off", ("SOLID", "0.12 mm", "#CBD5E1"), ("SOLID", "0.12 mm", "#CBD5E1"),
+        ("vo_hdr_soft", ("SOLID", "0.25 mm", "#94A3B8"), ("SOLID", "0.25 mm", "#94A3B8"),
+         ("SOLID", "0.25 mm", "#94A3B8"), ("SOLID", "0.25 mm", "#94A3B8"), "#EDF2F8"),
+        ("vo_hdr_g", ("SOLID", "0.25 mm", "#94A3B8"), ("SOLID", "0.25 mm", "#94A3B8"),
+         ("SOLID", "0.25 mm", "#94A3B8"), ("SOLID", "0.25 mm", "#94A3B8"), "#EAECEF"),
+        ("vo_body", ("SOLID", "0.2 mm", "#94A3B8"), ("SOLID", "0.2 mm", "#94A3B8"),
+         N, ("SOLID", "0.2 mm", "#94A3B8"), "#FFFFFF"),
+        ("vo_body_hi", ("SOLID", "0.25 mm", "#1F4E79"), ("SOLID", "0.25 mm", "#1F4E79"),
+         N, ("SOLID", "0.25 mm", "#1F4E79"), "#F5F8FC"),
+        ("vo_gan_cell", ("SOLID", "0.12 mm", "#CBD5E1"), ("SOLID", "0.12 mm", "#CBD5E1"),
          ("SOLID", "0.12 mm", "#CBD5E1"), ("SOLID", "0.12 mm", "#CBD5E1"), "#FFFFFF"),
     ]
     bf_ids = {}
@@ -277,9 +277,11 @@ def _build_charprops_xml(style: str):
         ("h2_b_t2", body_h, "1", "6", "7", True, -8, "#000000", 1, 95),
         ("sub_t2", sub_h, "1", "6", "7", False, -8, "#000000", 1, 95),
         # 네이티브 시각 개체용 글자 스타일
-        ("vo_wh", 1100, "5", None, None, True, 0, "#FFFFFF", 0, 100),            # 컬러 헤더 흰색 굵게
+        ("vo_wh", 1100, "5", None, None, True, 0, "#FFFFFF", 0, 100),            # 딥네이비 헤더 흰색 굵게
+        ("vo_dk", 1100, "5", None, None, True, 0, "#0F294A", 0, 100),            # 연한 헤더 진한 먹네이비 굵게
         ("vo_bd", 1050, "5", None, None, False, 0, "#1E293B", 0, 100),           # 카드 본문
-        ("vo_ar", 1400, "5", None, None, True, 0, "#1F4E79", 0, 100),            # 화살표 ▶
+        ("vo_ar", 1200, "5", None, None, True, 0, "#64748B", 0, 100),            # 화살표 ▶ / ▼ (은은한 슬레이트)
+        ("vo_dot", 1100, "5", None, None, True, 0, "#1F4E79", 0, 100),           # 간트 ● 마커
     ]
     cs_ids = {}
     out = [f'<hh:charProperties itemCnt="{len(specs)}">']
@@ -737,29 +739,28 @@ def cmd_from_md(args):
         return _strip_md(item_s).strip(), ""
 
     def mk_flow_xml(raw_s):
-        """[흐름] / [로드맵]: 한글 네이티브 단계 화살표 카드 표 (100% 편집 가능)."""
+        """[흐름] / [로드맵]: HwpAssistant 스타일 — 연한 슬레이트블루 헤더 + 흰 본문 + 깔끔한 ▶."""
         sep = ">" if ">" in raw_s else "|"
         items = [_split_kv(x) for x in raw_s.split(sep) if x.strip()]
         if not items:
             return ""
         n = len(items)
-        arr_w = 2200
+        arr_w = 1600
         card_w = (BODY_W - arr_w * (n - 1)) // n
         n_cols = 2 * n - 1
         r0, r1 = [], []
         for idx, (title_k, desc_v) in enumerate(items):
             ci = idx * 2
             cw = card_w if idx < n - 1 else (BODY_W - arr_w * (n - 1) - card_w * (n - 1))
-            hdr_bf = BF["vo_hdr"] if idx % 2 == 0 else BF["vo_hdr2"]
-            r0.append(mk_cell_xml(ci, 0, cw, 1600, hdr_bf, [mk_p(PS["tbl_c"], [(CS["vo_wh"], title_k)])], pad=(180, 160)))
+            r0.append(mk_cell_xml(ci, 0, cw, 1500, BF["vo_hdr_soft"], [mk_p(PS["tbl_c"], [(CS["vo_dk"], title_k)])], pad=(160, 140)))
             b_paras = [mk_p(PS["tbl_c"], [(CS["vo_bd"], ln.strip())]) for ln in re.split(r"[;\n]|<br\s*/?>", desc_v) if ln.strip()] or [mk_p(PS["tbl_c"], [(CS["vo_bd"], "")])]
-            r1.append(mk_cell_xml(ci, 1, cw, 2200, BF["vo_body"], b_paras, pad=(200, 180)))
+            r1.append(mk_cell_xml(ci, 1, cw, 2100, BF["vo_body"], b_paras, pad=(180, 160)))
             if idx < n - 1:
-                r0.append(mk_cell_xml(ci + 1, 0, arr_w, 3800, BF["none"], [mk_p(PS["tbl_c"], [(CS["vo_ar"], "▶")])], rspan=2, pad=(60, 40)))
-        return wrap_tbl_p(2, n_cols, ["<hp:tr>" + "".join(r0) + "</hp:tr>", "<hp:tr>" + "".join(r1) + "</hp:tr>"], BODY_W, 3800)
+                r0.append(mk_cell_xml(ci + 1, 0, arr_w, 3600, BF["none"], [mk_p(PS["tbl_c"], [(CS["vo_ar"], "▶")])], rspan=2, pad=(40, 20)))
+        return wrap_tbl_p(2, n_cols, ["<hp:tr>" + "".join(r0) + "</hp:tr>", "<hp:tr>" + "".join(r1) + "</hp:tr>"], BODY_W, 3600)
 
     def mk_gantt_xml(raw_s):
-        """[간트]: 과제(시작~끝월/분기) → 한글 네이티브 월별/분기별 추진 일정 간트차트."""
+        """[간트]: HwpAssistant 스타일 — 추진 과제 | 기간 | 월(분기) 열 + 네이비 ● 마커."""
         entries = []
         is_quarter = "분기" in raw_s
         for part in [x.strip() for x in raw_s.split("|") if x.strip()]:
@@ -768,13 +769,15 @@ def cmd_from_md(args):
                 t_name = _strip_md(m.group(1)).strip()
                 s_n = int(m.group(2))
                 e_n = int(m.group(3)) if m.group(3) else s_n
-                entries.append((t_name, min(s_n, e_n), max(s_n, e_n)))
+                u_txt = m.group(4) or ("분기" if is_quarter else "월")
+                p_lbl = f"{s_n}{u_txt}" if s_n == e_n else f"{s_n}∼{e_n}{u_txt}"
+                entries.append((t_name, p_lbl, min(s_n, e_n), max(s_n, e_n)))
             else:
-                entries.append((_strip_md(part), 1, 1))
+                entries.append((_strip_md(part), "", 1, 1))
         if not entries:
             return ""
-        mn = min(e[1] for e in entries)
-        mx = max(e[2] for e in entries)
+        mn = min(e[2] for e in entries)
+        mx = max(e[3] for e in entries)
         if is_quarter:
             cols = list(range(1, 5))
             unit_sfx = "분기"
@@ -784,63 +787,78 @@ def cmd_from_md(args):
             cols = list(range(lo, hi + 1))
             unit_sfx = "월"
         n_time = len(cols)
-        task_w = int(BODY_W * 0.36)
-        slot_w = (BODY_W - task_w) // n_time
-        hdr_cells = [mk_cell_xml(0, 0, task_w, 1500, BF["h_l"], [mk_p(PS["tbl_c"], [(CS["tbl_h"], "추진 과제")])], is_hdr=True, pad=(160, 200))]
+        task_w = int(BODY_W * 0.34)
+        per_w = int(BODY_W * 0.14)
+        slot_w = (BODY_W - task_w - per_w) // n_time
+        hdr_cells = [
+            mk_cell_xml(0, 0, task_w, 1500, BF["h_l"], [mk_p(PS["tbl_c"], [(CS["tbl_h"], "추진 과제")])], is_hdr=True, pad=(150, 180)),
+            mk_cell_xml(1, 0, per_w, 1500, BF["h_m"], [mk_p(PS["tbl_c"], [(CS["tbl_h"], "기간")])], is_hdr=True, pad=(150, 100)),
+        ]
         for ti, cnum in enumerate(cols):
-            cw = slot_w if ti < n_time - 1 else (BODY_W - task_w - slot_w * (n_time - 1))
+            cw = slot_w if ti < n_time - 1 else (BODY_W - task_w - per_w - slot_w * (n_time - 1))
             bf_h = BF["h_r"] if ti == n_time - 1 else BF["h_m"]
-            hdr_cells.append(mk_cell_xml(ti + 1, 0, cw, 1500, bf_h, [mk_p(PS["tbl_c"], [(CS["tbl_h"], f"{cnum}{unit_sfx}")])], is_hdr=True, pad=(140, 80)))
+            hdr_cells.append(mk_cell_xml(ti + 2, 0, cw, 1500, bf_h, [mk_p(PS["tbl_c"], [(CS["tbl_h"], f"{cnum}{unit_sfx}")])], is_hdr=True, pad=(140, 60)))
         rows_xml = ["<hp:tr>" + "".join(hdr_cells) + "</hp:tr>"]
-        for ri, (t_name, s_n, e_n) in enumerate(entries, 1):
+        for ri, (t_name, p_lbl, s_n, e_n) in enumerate(entries, 1):
             is_last = ri == len(entries)
-            bf_t = BF["o_l"] if (ri == 1 and is_last) else (BF["r1_l"] if ri == 1 else (BF["l_l"] if is_last else BF["d_l"]))
-            rcells = [mk_cell_xml(0, ri, task_w, 1400, bf_t, [mk_p(PS["tbl_l"], [(CS["tbl_b"], t_name)])], pad=(140, 220))]
+            bf_l = BF["o_l"] if (ri == 1 and is_last) else (BF["r1_l"] if ri == 1 else (BF["l_l"] if is_last else BF["d_l"]))
+            bf_m = BF["o_m"] if (ri == 1 and is_last) else (BF["r1_m"] if ri == 1 else (BF["l_m"] if is_last else BF["d_m"]))
+            bf_r = BF["o_r"] if (ri == 1 and is_last) else (BF["r1_r"] if ri == 1 else (BF["l_r"] if is_last else BF["d_r"]))
+            rcells = [
+                mk_cell_xml(0, ri, task_w, 1350, bf_l, [mk_p(PS["tbl_l"], [(CS["tbl_b"], t_name)])], pad=(130, 180)),
+                mk_cell_xml(1, ri, per_w, 1350, bf_m, [mk_p(PS["tbl_c"], [(CS["tbl_b"], p_lbl)])], pad=(130, 80)),
+            ]
             for ti, cnum in enumerate(cols):
-                cw = slot_w if ti < n_time - 1 else (BODY_W - task_w - slot_w * (n_time - 1))
+                cw = slot_w if ti < n_time - 1 else (BODY_W - task_w - per_w - slot_w * (n_time - 1))
                 active = s_n <= cnum <= e_n
-                bf_c = BF["vo_gan_on"] if active else BF["vo_gan_off"]
-                rcells.append(mk_cell_xml(ti + 1, ri, cw, 1400, bf_c, [mk_p(PS["tbl_c"], [(CS["vo_wh"] if active else CS["tbl_b"], "")])], pad=(100, 40)))
+                bf_c = bf_r if ti == n_time - 1 else bf_m
+                rcells.append(mk_cell_xml(ti + 2, ri, cw, 1350, bf_c, [mk_p(PS["tbl_c"], [(CS["vo_dot"], "●") if active else (CS["tbl_b"], "")])], pad=(110, 40)))
             rows_xml.append("<hp:tr>" + "".join(rcells) + "</hp:tr>")
-        return wrap_tbl_p(1 + len(entries), 1 + n_time, rows_xml, BODY_W, 1500 + 1400 * len(entries), repeat_hdr=True)
+        return wrap_tbl_p(1 + len(entries), 2 + n_time, rows_xml, BODY_W, 1500 + 1350 * len(entries), repeat_hdr=True)
 
     def mk_compare_xml(raw_s):
-        """[비교]: 현행(AS-IS) | 개선(TO-BE) 한글 네이티브 좌우 비교 박스."""
+        """[비교]: HwpAssistant 스타일 — 좌측 연회색 현행(흰 본문) ▶ 우측 딥네이비 개선(연블루 본문)."""
         parts = [x.strip() for x in raw_s.split("|") if x.strip()]
         if len(parts) < 2:
             return ""
         lk, lv = _split_kv(parts[0])
         rk, rv = _split_kv(parts[1])
-        arr_w = 2600
+        arr_w = 2200
         side_w = (BODY_W - arr_w) // 2
         r_w = BODY_W - arr_w - side_w
         l_paras = [mk_p(PS["tbl_li"], [(CS["vo_bd"], "- " + x.strip())]) for x in re.split(r"[;\n]|<br\s*/?>", lv) if x.strip()] or [mk_p(PS["tbl_l"], [(CS["vo_bd"], "")])]
         r_paras = [mk_p(PS["tbl_li"], [(CS["vo_bd"], "- " + x.strip())]) for x in re.split(r"[;\n]|<br\s*/?>", rv) if x.strip()] or [mk_p(PS["tbl_l"], [(CS["vo_bd"], "")])]
-        row0 = "<hp:tr>" + mk_cell_xml(0, 0, side_w, 1600, BF["vo_hdr_g"], [mk_p(PS["tbl_c"], [(CS["vo_wh"], lk or "현행 (AS-IS)")])], pad=(160, 200)) \
-               + mk_cell_xml(1, 0, arr_w, 4000, BF["none"], [mk_p(PS["tbl_c"], [(CS["vo_ar"], "▶")])], rspan=2, pad=(60, 40)) \
-               + mk_cell_xml(2, 0, r_w, 1600, BF["vo_hdr"], [mk_p(PS["tbl_c"], [(CS["vo_wh"], rk or "개선 (TO-BE)")])], pad=(160, 200)) + "</hp:tr>"
-        row1 = "<hp:tr>" + mk_cell_xml(0, 1, side_w, 2400, BF["vo_body"], l_paras, pad=(200, 240)) \
-               + mk_cell_xml(2, 1, r_w, 2400, BF["vo_body"], r_paras, pad=(200, 240)) + "</hp:tr>"
-        return wrap_tbl_p(2, 3, [row0, row1], BODY_W, 4000)
+        row0 = "<hp:tr>" + mk_cell_xml(0, 0, side_w, 1500, BF["vo_hdr_g"], [mk_p(PS["tbl_c"], [(CS["vo_dk"], lk or "현행 (AS-IS)")])], pad=(150, 180)) \
+               + mk_cell_xml(1, 0, arr_w, 3800, BF["none"], [mk_p(PS["tbl_c"], [(CS["vo_ar"], "▶")])], rspan=2, pad=(40, 20)) \
+               + mk_cell_xml(2, 0, r_w, 1500, BF["vo_hdr"], [mk_p(PS["tbl_c"], [(CS["vo_wh"], rk or "개선 (TO-BE)")])], pad=(150, 180)) + "</hp:tr>"
+        row1 = "<hp:tr>" + mk_cell_xml(0, 1, side_w, 2300, BF["vo_body"], l_paras, pad=(180, 220)) \
+               + mk_cell_xml(2, 1, r_w, 2300, BF["vo_body_hi"], r_paras, pad=(180, 220)) + "</hp:tr>"
+        return wrap_tbl_p(2, 3, [row0, row1], BODY_W, 3800)
 
     def mk_org_xml(raw_s):
-        """[체계]: 총괄: 역할 | 실행1: 역할 | 실행2: 역할 한글 네이티브 추진체계 카드."""
+        """[체계]: HwpAssistant 스타일 — 상단 총괄 바 + ▼ 연결행 + 여백 분리된 하위 역할 카드."""
         items = [_split_kv(x) for x in raw_s.split("|") if x.strip()]
         if len(items) < 2:
             return mk_flow_xml(raw_s)
         top_k, top_v = items[0]
         subs = items[1:]
         n = len(subs)
-        cw_base = BODY_W // n
+        gap_w = 1400
+        n_cols = 2 * n - 1
+        card_w = (BODY_W - gap_w * (n - 1)) // n
         top_txt = f"{top_k}  |  {top_v}" if top_v else top_k
-        row0 = "<hp:tr>" + mk_cell_xml(0, 0, BODY_W, 1700, BF["vo_hdr"], [mk_p(PS["tbl_c"], [(CS["vo_wh"], top_txt)])], cspan=n, pad=(180, 220)) + "</hp:tr>"
-        r1, r2 = [], []
+        row0 = "<hp:tr>" + mk_cell_xml(0, 0, BODY_W, 1600, BF["vo_hdr"], [mk_p(PS["tbl_c"], [(CS["vo_wh"], top_txt)])], cspan=n_cols, pad=(160, 200)) + "</hp:tr>"
+        row_arr = "<hp:tr>" + mk_cell_xml(0, 1, BODY_W, 900, BF["none"], [mk_p(PS["tbl_c"], [(CS["vo_ar"], "▼")])], cspan=n_cols, pad=(40, 40)) + "</hp:tr>"
+        r2, r3 = [], []
         for idx, (sk, sv) in enumerate(subs):
-            cw = cw_base if idx < n - 1 else (BODY_W - cw_base * (n - 1))
-            r1.append(mk_cell_xml(idx, 1, cw, 1500, BF["vo_hdr2"], [mk_p(PS["tbl_c"], [(CS["vo_wh"], sk)])], pad=(150, 160)))
+            ci = idx * 2
+            cw = card_w if idx < n - 1 else (BODY_W - gap_w * (n - 1) - card_w * (n - 1))
+            r2.append(mk_cell_xml(ci, 2, cw, 1450, BF["vo_hdr_soft"], [mk_p(PS["tbl_c"], [(CS["vo_dk"], sk)])], pad=(140, 140)))
             s_paras = [mk_p(PS["tbl_c"], [(CS["vo_bd"], ln.strip())]) for ln in re.split(r"[;\n]|<br\s*/?>", sv) if ln.strip()] or [mk_p(PS["tbl_c"], [(CS["vo_bd"], "")])]
-            r2.append(mk_cell_xml(idx, 2, cw, 2000, BF["vo_body"], s_paras, pad=(180, 160)))
-        return wrap_tbl_p(3, n, [row0, "<hp:tr>" + "".join(r1) + "</hp:tr>", "<hp:tr>" + "".join(r2) + "</hp:tr>"], BODY_W, 5200)
+            r3.append(mk_cell_xml(ci, 3, cw, 1950, BF["vo_body"], s_paras, pad=(160, 140)))
+            if idx < n - 1:
+                r2.append(mk_cell_xml(ci + 1, 2, gap_w, 3400, BF["none"], [mk_p(PS["tbl_c"], [(CS["vo_bd"], "")])], rspan=2, pad=(20, 20)))
+        return wrap_tbl_p(4, n_cols, [row0, row_arr, "<hp:tr>" + "".join(r2) + "</hp:tr>", "<hp:tr>" + "".join(r3) + "</hp:tr>"], BODY_W, 5900)
 
     bin_items = []  # list of (img_id, filename, png_bytes)
 

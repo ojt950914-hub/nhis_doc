@@ -274,11 +274,11 @@ function buildHeader(style) {
     ["pr_val",["SOLID","0.12 mm","#CBD5E1"],["SOLID","0.12 mm","#CBD5E1"],["SOLID","0.12 mm","#CBD5E1"],["SOLID","0.12 mm","#CBD5E1"],"#FFFFFF"],
     ["pr_hl",N,N,["SOLID","0.5 mm","#1F3A5F"],["SOLID","0.5 mm","#1F3A5F"],"#F8FAFC"],
     ["vo_hdr",["SOLID","0.25 mm","#1F4E79"],["SOLID","0.25 mm","#1F4E79"],["SOLID","0.25 mm","#1F4E79"],["SOLID","0.25 mm","#1F4E79"],"#1F4E79"],
-    ["vo_hdr2",["SOLID","0.25 mm","#2B7A78"],["SOLID","0.25 mm","#2B7A78"],["SOLID","0.25 mm","#2B7A78"],["SOLID","0.25 mm","#2B7A78"],"#2B7A78"],
-    ["vo_hdr_g",["SOLID","0.25 mm","#64748B"],["SOLID","0.25 mm","#64748B"],["SOLID","0.25 mm","#64748B"],["SOLID","0.25 mm","#64748B"],"#64748B"],
-    ["vo_body",["SOLID","0.2 mm","#CBD5E1"],["SOLID","0.2 mm","#CBD5E1"],["SOLID","0.2 mm","#CBD5E1"],["SOLID","0.2 mm","#CBD5E1"],"#F8FAFC"],
-    ["vo_gan_on",["SOLID","0.12 mm","#CBD5E1"],["SOLID","0.12 mm","#CBD5E1"],["SOLID","0.12 mm","#CBD5E1"],["SOLID","0.12 mm","#CBD5E1"],"#1F4E79"],
-    ["vo_gan_off",["SOLID","0.12 mm","#CBD5E1"],["SOLID","0.12 mm","#CBD5E1"],["SOLID","0.12 mm","#CBD5E1"],["SOLID","0.12 mm","#CBD5E1"],"#FFFFFF"]
+    ["vo_hdr_soft",["SOLID","0.25 mm","#94A3B8"],["SOLID","0.25 mm","#94A3B8"],["SOLID","0.25 mm","#94A3B8"],["SOLID","0.25 mm","#94A3B8"],"#EDF2F8"],
+    ["vo_hdr_g",["SOLID","0.25 mm","#94A3B8"],["SOLID","0.25 mm","#94A3B8"],["SOLID","0.25 mm","#94A3B8"],["SOLID","0.25 mm","#94A3B8"],"#EAECEF"],
+    ["vo_body",["SOLID","0.2 mm","#94A3B8"],["SOLID","0.2 mm","#94A3B8"],N,["SOLID","0.2 mm","#94A3B8"],"#FFFFFF"],
+    ["vo_body_hi",["SOLID","0.25 mm","#1F4E79"],["SOLID","0.25 mm","#1F4E79"],N,["SOLID","0.25 mm","#1F4E79"],"#F5F8FC"],
+    ["vo_gan_cell",["SOLID","0.12 mm","#CBD5E1"],["SOLID","0.12 mm","#CBD5E1"],["SOLID","0.12 mm","#CBD5E1"],["SOLID","0.12 mm","#CBD5E1"],"#FFFFFF"]
   ];
   const BF = {};
   let bfXml = `<hh:borderFills itemCnt="${bfSpecs.length}">`;
@@ -321,8 +321,10 @@ function buildHeader(style) {
     ["h2_b_t2",bodyH,"1","6","7",true,-8,"#000000",1,95],
     ["sub_t2",subH,"1","6","7",false,-8,"#000000",1,95],
     ["vo_wh",1100,"5",null,null,true,0,"#FFFFFF",0,100],
+    ["vo_dk",1100,"5",null,null,true,0,"#0F294A",0,100],
     ["vo_bd",1050,"5",null,null,false,0,"#1E293B",0,100],
-    ["vo_ar",1400,"5",null,null,true,0,"#1F4E79",0,100]
+    ["vo_ar",1200,"5",null,null,true,0,"#64748B",0,100],
+    ["vo_dot",1100,"5",null,null,true,0,"#1F4E79",0,100]
   ];
   const CS = {};
   let csXml = `<hh:charProperties itemCnt="${csSpecs.length}">`;
@@ -544,73 +546,85 @@ function generateHwpxBlob(mdText, style, imgMap) {
     const sep = rawS.includes(">") ? ">" : "|";
     const items = rawS.split(sep).map(x=>x.trim()).filter(Boolean).map(splitKV);
     if (!items.length) return "";
-    const n = items.length, arrW = 2200, cardW = Math.floor((BODY_W - arrW*(n-1)) / n);
+    const n = items.length, arrW = 1600, cardW = Math.floor((BODY_W - arrW*(n-1)) / n);
     const r0 = [], r1 = [];
     items.forEach(([k, v], idx) => {
       const ci = idx*2, cw = idx < n-1 ? cardW : (BODY_W - arrW*(n-1) - cardW*(n-1));
-      r0.push(mkCell(ci,0,cw,1600,idx%2===0?BF.vo_hdr:BF.vo_hdr2,[mkP(PS.tbl_c,[[CS.vo_wh,k]])],1,1,false,[180,160]));
+      r0.push(mkCell(ci,0,cw,1500,BF.vo_hdr_soft,[mkP(PS.tbl_c,[[CS.vo_dk,k]])],1,1,false,[160,140]));
       const bp = v.split(/[;\n]|<br\s*\/?>/i).map(x=>x.trim()).filter(Boolean).map(ln=>mkP(PS.tbl_c,[[CS.vo_bd,ln]]));
-      r1.push(mkCell(ci,1,cw,2200,BF.vo_body,bp.length?bp:[mkP(PS.tbl_c,[[CS.vo_bd,""]])],1,1,false,[200,180]));
-      if (idx < n-1) r0.push(mkCell(ci+1,0,arrW,3800,BF.none,[mkP(PS.tbl_c,[[CS.vo_ar,"▶"]])],1,2,false,[60,40]));
+      r1.push(mkCell(ci,1,cw,2100,BF.vo_body,bp.length?bp:[mkP(PS.tbl_c,[[CS.vo_bd,""]])],1,1,false,[180,160]));
+      if (idx < n-1) r0.push(mkCell(ci+1,0,arrW,3600,BF.none,[mkP(PS.tbl_c,[[CS.vo_ar,"▶"]])],1,2,false,[40,20]));
     });
-    return wrapTbl(2, 2*n-1, ["<hp:tr>"+r0.join("")+"</hp:tr>", "<hp:tr>"+r1.join("")+"</hp:tr>"], BODY_W, 3800);
+    return wrapTbl(2, 2*n-1, ["<hp:tr>"+r0.join("")+"</hp:tr>", "<hp:tr>"+r1.join("")+"</hp:tr>"], BODY_W, 3600);
   }
   function mkGanttXml(rawS) {
     const isQ = rawS.includes("분기"), entries = [];
     for (const part of rawS.split("|").map(x=>x.trim()).filter(Boolean)) {
       const m = part.match(/^(.*?)\s*\(\s*(\d{1,2})\s*(?:[~∼\-]\s*(\d{1,2}))?\s*(월|분기)?\s*\)\s*$/);
-      if (m) { const s=parseInt(m[2],10), e=m[3]?parseInt(m[3],10):s; entries.push([stripMd(m[1]).trim(), Math.min(s,e), Math.max(s,e)]); }
-      else entries.push([stripMd(part), 1, 1]);
+      if (m) {
+        const s=parseInt(m[2],10), e=m[3]?parseInt(m[3],10):s, u=m[4]||(isQ?"분기":"월");
+        entries.push([stripMd(m[1]).trim(), s===e?`${s}${u}`:`${s}∼${e}${u}`, Math.min(s,e), Math.max(s,e)]);
+      } else entries.push([stripMd(part), "", 1, 1]);
     }
     if (!entries.length) return "";
-    const mn = Math.min(...entries.map(e=>e[1])), mx = Math.max(...entries.map(e=>e[2]));
+    const mn = Math.min(...entries.map(e=>e[2])), mx = Math.max(...entries.map(e=>e[3]));
     const cols = isQ ? [1,2,3,4] : Array.from({length:(mx<=6?6:12)-(mn>=7&&mx>6?7:1)+1}, (_,k)=>k+(mn>=7&&mx>6?7:1));
-    const unit = isQ ? "분기" : "월", nT = cols.length, taskW = Math.floor(BODY_W*0.36), slotW = Math.floor((BODY_W-taskW)/nT);
-    const hdr = [mkCell(0,0,taskW,1500,BF.h_l,[mkP(PS.tbl_c,[[CS.tbl_h,"추진 과제"]])],1,1,true,[160,200])];
+    const unit = isQ ? "분기" : "월", nT = cols.length, taskW = Math.floor(BODY_W*0.34), perW = Math.floor(BODY_W*0.14), slotW = Math.floor((BODY_W-taskW-perW)/nT);
+    const hdr = [
+      mkCell(0,0,taskW,1500,BF.h_l,[mkP(PS.tbl_c,[[CS.tbl_h,"추진 과제"]])],1,1,true,[150,180]),
+      mkCell(1,0,perW,1500,BF.h_m,[mkP(PS.tbl_c,[[CS.tbl_h,"기간"]])],1,1,true,[150,100])
+    ];
     cols.forEach((cn, ti) => {
-      const cw = ti<nT-1 ? slotW : (BODY_W-taskW-slotW*(nT-1));
-      hdr.push(mkCell(ti+1,0,cw,1500,ti===nT-1?BF.h_r:BF.h_m,[mkP(PS.tbl_c,[[CS.tbl_h,`${cn}${unit}`]])],1,1,true,[140,80]));
+      const cw = ti<nT-1 ? slotW : (BODY_W-taskW-perW-slotW*(nT-1));
+      hdr.push(mkCell(ti+2,0,cw,1500,ti===nT-1?BF.h_r:BF.h_m,[mkP(PS.tbl_c,[[CS.tbl_h,`${cn}${unit}`]])],1,1,true,[140,60]));
     });
     const rowsXml = ["<hp:tr>"+hdr.join("")+"</hp:tr>"];
-    entries.forEach(([tn, sn, en], idx) => {
+    entries.forEach(([tn, pl, sn, en], idx) => {
       const ri = idx+1, isLast = ri===entries.length;
-      const bfT = (ri===1&&isLast)?BF.o_l:(ri===1?BF.r1_l:(isLast?BF.l_l:BF.d_l));
-      const rc = [mkCell(0,ri,taskW,1400,bfT,[mkP(PS.tbl_l,[[CS.tbl_b,tn]])],1,1,false,[140,220])];
+      const bfL = (ri===1&&isLast)?BF.o_l:(ri===1?BF.r1_l:(isLast?BF.l_l:BF.d_l));
+      const bfM = (ri===1&&isLast)?BF.o_m:(ri===1?BF.r1_m:(isLast?BF.l_m:BF.d_m));
+      const bfR = (ri===1&&isLast)?BF.o_r:(ri===1?BF.r1_r:(isLast?BF.l_r:BF.d_r));
+      const rc = [
+        mkCell(0,ri,taskW,1350,bfL,[mkP(PS.tbl_l,[[CS.tbl_b,tn]])],1,1,false,[130,180]),
+        mkCell(1,ri,perW,1350,bfM,[mkP(PS.tbl_c,[[CS.tbl_b,pl]])],1,1,false,[130,80])
+      ];
       cols.forEach((cn, ti) => {
-        const cw = ti<nT-1 ? slotW : (BODY_W-taskW-slotW*(nT-1)), act = sn<=cn && cn<=en;
-        rc.push(mkCell(ti+1,ri,cw,1400,act?BF.vo_gan_on:BF.vo_gan_off,[mkP(PS.tbl_c,[[act?CS.vo_wh:CS.tbl_b,""]])],1,1,false,[100,40]));
+        const cw = ti<nT-1 ? slotW : (BODY_W-taskW-perW-slotW*(nT-1)), act = sn<=cn && cn<=en;
+        rc.push(mkCell(ti+2,ri,cw,1350,ti===nT-1?bfR:bfM,[mkP(PS.tbl_c,[act?[CS.vo_dot,"●"]:[CS.tbl_b,""]])],1,1,false,[110,40]));
       });
       rowsXml.push("<hp:tr>"+rc.join("")+"</hp:tr>");
     });
-    return wrapTbl(1+entries.length, 1+nT, rowsXml, BODY_W, 1500+1400*entries.length, true);
+    return wrapTbl(1+entries.length, 2+nT, rowsXml, BODY_W, 1500+1350*entries.length, true);
   }
   function mkCompareXml(rawS) {
     const parts = rawS.split("|").map(x=>x.trim()).filter(Boolean);
     if (parts.length < 2) return "";
     const [lk, lv] = splitKV(parts[0]), [rk, rv] = splitKV(parts[1]);
-    const arrW = 2600, sw = Math.floor((BODY_W-arrW)/2), rw = BODY_W-arrW-sw;
+    const arrW = 2200, sw = Math.floor((BODY_W-arrW)/2), rw = BODY_W-arrW-sw;
     const lp = lv.split(/[;\n]|<br\s*\/?>/i).map(x=>x.trim()).filter(Boolean).map(x=>mkP(PS.tbl_li,[[CS.vo_bd,"- "+x]]));
     const rp = rv.split(/[;\n]|<br\s*\/?>/i).map(x=>x.trim()).filter(Boolean).map(x=>mkP(PS.tbl_li,[[CS.vo_bd,"- "+x]]));
-    const r0 = "<hp:tr>"+mkCell(0,0,sw,1600,BF.vo_hdr_g,[mkP(PS.tbl_c,[[CS.vo_wh,lk||"현행 (AS-IS)"]])],1,1,false,[160,200])
-      +mkCell(1,0,arrW,4000,BF.none,[mkP(PS.tbl_c,[[CS.vo_ar,"▶"]])],1,2,false,[60,40])
-      +mkCell(2,0,rw,1600,BF.vo_hdr,[mkP(PS.tbl_c,[[CS.vo_wh,rk||"개선 (TO-BE)"]])],1,1,false,[160,200])+"</hp:tr>";
-    const r1 = "<hp:tr>"+mkCell(0,1,sw,2400,BF.vo_body,lp.length?lp:[mkP(PS.tbl_l,[[CS.vo_bd,""]])],1,1,false,[200,240])
-      +mkCell(2,1,rw,2400,BF.vo_body,rp.length?rp:[mkP(PS.tbl_l,[[CS.vo_bd,""]])],1,1,false,[200,240])+"</hp:tr>";
-    return wrapTbl(2, 3, [r0, r1], BODY_W, 4000);
+    const r0 = "<hp:tr>"+mkCell(0,0,sw,1500,BF.vo_hdr_g,[mkP(PS.tbl_c,[[CS.vo_dk,lk||"현행 (AS-IS)"]])],1,1,false,[150,180])
+      +mkCell(1,0,arrW,3800,BF.none,[mkP(PS.tbl_c,[[CS.vo_ar,"▶"]])],1,2,false,[40,20])
+      +mkCell(2,0,rw,1500,BF.vo_hdr,[mkP(PS.tbl_c,[[CS.vo_wh,rk||"개선 (TO-BE)"]])],1,1,false,[150,180])+"</hp:tr>";
+    const r1 = "<hp:tr>"+mkCell(0,1,sw,2300,BF.vo_body,lp.length?lp:[mkP(PS.tbl_l,[[CS.vo_bd,""]])],1,1,false,[180,220])
+      +mkCell(2,1,rw,2300,BF.vo_body_hi,rp.length?rp:[mkP(PS.tbl_l,[[CS.vo_bd,""]])],1,1,false,[180,220])+"</hp:tr>";
+    return wrapTbl(2, 3, [r0, r1], BODY_W, 3800);
   }
   function mkOrgXml(rawS) {
     const items = rawS.split("|").map(x=>x.trim()).filter(Boolean).map(splitKV);
     if (items.length < 2) return mkFlowXml(rawS);
-    const [tk, tv] = items[0], subs = items.slice(1), n = subs.length, cwB = Math.floor(BODY_W/n);
-    const r0 = "<hp:tr>"+mkCell(0,0,BODY_W,1700,BF.vo_hdr,[mkP(PS.tbl_c,[[CS.vo_wh,tv?`${tk}  |  ${tv}`:tk]])],n,1,false,[180,220])+"</hp:tr>";
-    const r1 = [], r2 = [];
+    const [tk, tv] = items[0], subs = items.slice(1), n = subs.length, gapW = 1400, nCols = 2*n-1, cardW = Math.floor((BODY_W-gapW*(n-1))/n);
+    const r0 = "<hp:tr>"+mkCell(0,0,BODY_W,1600,BF.vo_hdr,[mkP(PS.tbl_c,[[CS.vo_wh,tv?`${tk}  |  ${tv}`:tk]])],nCols,1,false,[160,200])+"</hp:tr>";
+    const rArr = "<hp:tr>"+mkCell(0,1,BODY_W,900,BF.none,[mkP(PS.tbl_c,[[CS.vo_ar,"▼"]])],nCols,1,false,[40,40])+"</hp:tr>";
+    const r2 = [], r3 = [];
     subs.forEach(([sk, sv], idx) => {
-      const cw = idx<n-1 ? cwB : (BODY_W-cwB*(n-1));
-      r1.push(mkCell(idx,1,cw,1500,BF.vo_hdr2,[mkP(PS.tbl_c,[[CS.vo_wh,sk]])],1,1,false,[150,160]));
+      const ci = idx*2, cw = idx<n-1 ? cardW : (BODY_W-gapW*(n-1)-cardW*(n-1));
+      r2.push(mkCell(ci,2,cw,1450,BF.vo_hdr_soft,[mkP(PS.tbl_c,[[CS.vo_dk,sk]])],1,1,false,[140,140]));
       const sp = sv.split(/[;\n]|<br\s*\/?>/i).map(x=>x.trim()).filter(Boolean).map(ln=>mkP(PS.tbl_c,[[CS.vo_bd,ln]]));
-      r2.push(mkCell(idx,2,cw,2000,BF.vo_body,sp.length?sp:[mkP(PS.tbl_c,[[CS.vo_bd,""]])],1,1,false,[180,160]));
+      r3.push(mkCell(ci,3,cw,1950,BF.vo_body,sp.length?sp:[mkP(PS.tbl_c,[[CS.vo_bd,""]])],1,1,false,[160,140]));
+      if (idx < n-1) r2.push(mkCell(ci+1,2,gapW,3400,BF.none,[mkP(PS.tbl_c,[[CS.vo_bd,""]])],1,2,false,[20,20]));
     });
-    return wrapTbl(3, n, [r0, "<hp:tr>"+r1.join("")+"</hp:tr>", "<hp:tr>"+r2.join("")+"</hp:tr>"], BODY_W, 5200);
+    return wrapTbl(4, nCols, [r0, rArr, "<hp:tr>"+r2.join("")+"</hp:tr>", "<hp:tr>"+r3.join("")+"</hp:tr>"], BODY_W, 5900);
   }
 
   const lines = fixTildeLines(mdText.replace(/\r\n/g,"\n").split("\n"));
