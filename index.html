@@ -504,7 +504,7 @@ function generateHwpxBlob(mdText, style, imgMap) {
     return wrapTbl(nr, nc, rowsXml, BODY_W, 1800*nr, true);
   }
 
-  const lines = mdText.replace(/\r\n/g,"\n").split("\n");
+  const lines = fixTildeLines(mdText.replace(/\r\n/g,"\n").split("\n"));
   let titleTxt = "제목 없음", lastKind = "title";
   const meta = {}, bodyXmls = [];
   const addGap = (lg=false) => { if (lastKind !== "gap" && lastKind !== "title") { bodyXmls.push(mkGap(lg)); lastKind = "gap"; } };
@@ -555,8 +555,15 @@ function generateHwpxBlob(mdText, style, imgMap) {
       if (raw.length >= 2) {
         const sp = r => r.replace(/^\||\|$/g,"").split("|").map(c=>c.trim());
         const headers = sp(raw[0]).map(stripMd);
-        const aligns = sp(raw[1]).map(x => (x.startsWith(":")&&x.endsWith(":"))?"C":(x.endsWith(":")?"R":"L"));
+        const aligns = sp(raw[1]).map(x => (x.startsWith(":")&&x.endsWith(":"))?"C":(x.endsWith(":")?"R":"A"));
         while (aligns.length < headers.length) aligns.push("C");
+        // 콜론 없는 열: 칸이 모두 수치면 오른쪽, 아니면 왼쪽
+        const bodyRows = raw.slice(2).map(sp);
+        aligns.forEach((al, ci) => {
+          if (al !== "A") return;
+          const vals = bodyRows.map(r => stripMd(r[ci] || "").trim()).filter(v => v && !["^^","<<","-"].includes(v));
+          aligns[ci] = (vals.length && vals.every(v => NUM_CELL.test(v))) ? "R" : "L";
+        });
         const hiRows = new Set(), rowsData = [];
         raw.slice(2).forEach((rl, ri) => {
           const cs = sp(rl); while (cs.length < headers.length) cs.push("");
@@ -639,6 +646,16 @@ function generateHwpxBlob(mdText, style, imgMap) {
 }
 
 // ── 인라인 ```svg ... ``` 블록 추출 및 3배 고해상도 PNG 변환 ──
+// 표 칸 수치 판별 · 날짜 사이 물결 → 공문 표기 '∼'(U+223C)
+const NUM_CELL = /^[△▲▼+\-−]?\s*\d[\d,]*(?:\.\d+)?\s*(?:%p|%|건|명|개소|개|원|천 원|백만 원|억 원|배|회|일|점)?\s*[↑↓]?$/;
+const TILDE_RE = /(?<=[\d.)’'\]])(\s*)[~～](?=\s*[\d’'\[(])/g;
+function fixTildeLines(lines) {
+  let fence = false;
+  return lines.map(ln => {
+    if (ln.trim().startsWith("```")) { fence = !fence; return ln; }
+    return fence ? ln : ln.replace(TILDE_RE, (_, sp) => sp + "∼");
+  });
+}
 const SVG_FENCE_RE = /```svg\s*\r?\n([\s\S]*?)```/gi;
 
 function normalizeSvgMarkup(rawSvg) {

@@ -88,6 +88,20 @@ def _build_fontfaces_xml() -> str:
     return "".join(parts)
 
 
+_NUM_CELL = re.compile(r"^[△▲▼+\-−]?\s*[\d][\d,]*(?:\.\d+)?\s*(?:%p|%|건|명|개소|개|원|천 원|백만 원|억 원|배|회|일|점)?\s*[↑↓]?$")
+_TILDE = re.compile(r"(?<=[\d.)’'\]])(\s*)[~～](?=\s*[\d’'\[(])")
+
+
+def _fix_tilde_lines(lines):
+    """날짜·수치 사이 물결(~, ～)을 공문 표기 '∼'(U+223C)로. ``` 코드 블록 안은 건드리지 않음."""
+    out, fence = [], False
+    for ln in lines:
+        if ln.strip().startswith("```"):
+            fence = not fence
+        out.append(ln if fence else _TILDE.sub(lambda m: m.group(1) + "∼", ln))
+    return out
+
+
 def _bf_xml(bf_id: int, left=("NONE", "0.1 mm", "#000000"), right=("NONE", "0.1 mm", "#000000"),
             top=("NONE", "0.1 mm", "#000000"), bottom=("NONE", "0.1 mm", "#000000"), fill: str = None) -> str:
     fill_xml = ""
@@ -361,7 +375,7 @@ def _parse_md_table(lines, start_idx):
         elif s.endswith(":"):
             aligns.append("R")
         else:
-            aligns.append("L")
+            aligns.append("A")   # 콜론 없음 → 아래에서 내용 보고 정함
     while len(aligns) < len(headers):
         aligns.append("C")
     rows = []
@@ -374,6 +388,12 @@ def _parse_md_table(lines, start_idx):
         if any(k in _strip_md(cells[0]) for k in ("합계", "총계", "증감", "월평균", "소계")):
             hi_rows.add(ri)
         rows.append(cells)
+    # 콜론 없는 열: 칸이 모두 수치(4,200 · 27.0 · 5.3%p · △12)면 오른쪽, 아니면 왼쪽
+    for ci, al in enumerate(aligns):
+        if al != "A":
+            continue
+        vals = [_strip_md(r[ci]).strip() for r in rows if ci < len(r) and _strip_md(r[ci]).strip() not in ("", "^^", "<<", "-")]
+        aligns[ci] = "R" if vals and all(_NUM_CELL.match(v) for v in vals) else "L"
     return (headers, rows, aligns, hi_rows), i
 
 
@@ -710,7 +730,7 @@ def cmd_from_md(args):
         )
 
     # 마크다운 파싱
-    md_lines = Path(args.src).read_text(encoding="utf-8").splitlines()
+    md_lines = _fix_tilde_lines(Path(args.src).read_text(encoding="utf-8").splitlines())
     title_txt = "제목 없음"
     meta_kv = {}
     body_xmls = []
