@@ -195,6 +195,19 @@ def _build_borderfills_xml():
         ("pr_val", ("SOLID", "0.12 mm", "#CBD5E1"), ("SOLID", "0.12 mm", "#CBD5E1"),
          ("SOLID", "0.12 mm", "#CBD5E1"), ("SOLID", "0.12 mm", "#CBD5E1"), "#FFFFFF"),
         ("pr_hl", N, N, ("SOLID", "0.5 mm", "#1F3A5F"), ("SOLID", "0.5 mm", "#1F3A5F"), "#F8FAFC"),
+        # 한글 네이티브 시각 개체 ([흐름]/[로드맵]/[간트]/[비교]/[체계])
+        ("vo_hdr", ("SOLID", "0.25 mm", "#1F4E79"), ("SOLID", "0.25 mm", "#1F4E79"),
+         ("SOLID", "0.25 mm", "#1F4E79"), ("SOLID", "0.25 mm", "#1F4E79"), "#1F4E79"),
+        ("vo_hdr2", ("SOLID", "0.25 mm", "#2B7A78"), ("SOLID", "0.25 mm", "#2B7A78"),
+         ("SOLID", "0.25 mm", "#2B7A78"), ("SOLID", "0.25 mm", "#2B7A78"), "#2B7A78"),
+        ("vo_hdr_g", ("SOLID", "0.25 mm", "#64748B"), ("SOLID", "0.25 mm", "#64748B"),
+         ("SOLID", "0.25 mm", "#64748B"), ("SOLID", "0.25 mm", "#64748B"), "#64748B"),
+        ("vo_body", ("SOLID", "0.2 mm", "#CBD5E1"), ("SOLID", "0.2 mm", "#CBD5E1"),
+         ("SOLID", "0.2 mm", "#CBD5E1"), ("SOLID", "0.2 mm", "#CBD5E1"), "#F8FAFC"),
+        ("vo_gan_on", ("SOLID", "0.12 mm", "#CBD5E1"), ("SOLID", "0.12 mm", "#CBD5E1"),
+         ("SOLID", "0.12 mm", "#CBD5E1"), ("SOLID", "0.12 mm", "#CBD5E1"), "#1F4E79"),
+        ("vo_gan_off", ("SOLID", "0.12 mm", "#CBD5E1"), ("SOLID", "0.12 mm", "#CBD5E1"),
+         ("SOLID", "0.12 mm", "#CBD5E1"), ("SOLID", "0.12 mm", "#CBD5E1"), "#FFFFFF"),
     ]
     bf_ids = {}
     out = [f'<hh:borderFills itemCnt="{len(specs)}">']
@@ -206,7 +219,8 @@ def _build_borderfills_xml():
 
 
 def _charpr_xml(cid: int, height: int, h_font: str, l_font: str = None, s_font: str = None,
-                bold: bool = False, spacing: int = 0, color: str = "#000000", kerning: int = 0) -> str:
+                bold: bool = False, spacing: int = 0, color: str = "#000000", kerning: int = 0,
+                ratio: int = 100) -> str:
     lf = l_font or h_font
     sf = s_font or h_font
     b_tag = "<hh:bold/>" if bold else ""
@@ -215,7 +229,7 @@ def _charpr_xml(cid: int, height: int, h_font: str, l_font: str = None, s_font: 
         f'useFontSpace="0" useKerning="{kerning}" symMark="NONE" borderFillIDRef="2">'
         f'<hh:fontRef hangul="{h_font}" latin="{lf}" hanja="{h_font}" japanese="{h_font}" '
         f'other="{h_font}" symbol="{sf}" user="{h_font}"/>'
-        '<hh:ratio hangul="100" latin="100" hanja="100" japanese="100" other="100" symbol="100" user="100"/>'
+        f'<hh:ratio hangul="{ratio}" latin="{ratio}" hanja="{ratio}" japanese="{ratio}" other="{ratio}" symbol="{ratio}" user="{ratio}"/>'
         f'<hh:spacing hangul="{spacing}" latin="{spacing}" hanja="{spacing}" japanese="{spacing}" '
         f'other="{spacing}" symbol="{spacing}" user="{spacing}"/>'
         '<hh:relSz hangul="100" latin="100" hanja="100" japanese="100" other="100" symbol="100" user="100"/>'
@@ -234,33 +248,44 @@ def _build_charprops_xml(style: str):
     sub_h = body_h - 200
     note_h = 1100 if style == "official" else (1150 if style == "press" else 1300)
     specs = [
-        ("default", 1000, "0", None, None, False, 0, "#000000", 0),
-        ("title", 2000, "3", None, None, False, 0, "#000000", 0),           # HY헤드라인M 20pt
-        ("h1", 1500, "2", None, None, False, 0, "#000000", 0),              # HY울릉도M 15pt
-        ("body", body_h, "1", "6", "7", False, -2, "#000000", 1),           # 휴먼명조+HCI Poppy+한양신명조
-        ("h2_b", body_h, "1", "6", "7", True, -2, "#000000", 1),            # 굵은 본문
-        ("sub", sub_h, "1", "6", "7", False, -2, "#000000", 1),             # … 부연 2pt 축소
-        ("note", note_h, "4", None, None, False, -2, "#000000", 0),         # 한양중고딕 13pt (요약박스/주석)
-        ("note_b", note_h, "4", None, None, True, -2, "#000000", 0),        # 한양중고딕 13pt 굵게
-        ("tbl_h", 1100, "5", None, None, True, 0, "#000000", 0),            # 맑은 고딕 11pt 굵게
-        ("tbl_b", 1100, "5", None, None, False, 0, "#000000", 0),           # 맑은 고딕 11pt
-        ("gap_sm", 500, "1", "6", "7", False, 0, "#000000", 0),             # 5pt 작은 빈줄
-        ("gap_lg", 1200, "1", "6", "7", False, 0, "#000000", 0),            # 12pt 큰 빈줄
-        ("off_org", 2000, "3", None, None, False, 0, "#1F3A5F", 0),         # 시행공문 기관명
-        ("off_sign", 1800, "1", "6", "7", True, 0, "#000000", 0),           # 발신명의
-        ("off_appr", 950, "5", None, None, False, 0, "#222222", 0),         # 결재선
-        ("off_foot", 900, "5", None, None, False, 0, "#444444", 0),         # 하단 기관정보
-        ("pr_badge_t", 1800, "3", None, None, False, 0, "#FFFFFF", 0),      # 보도자료 배너
-        ("pr_badge_s", 950, "5", None, None, False, 0, "#E0F2FE", 0),       # 보도자료 기관명
-        ("pr_hl_t", 1700, "3", None, None, False, 0, "#0F294A", 0),         # 보도자료 헤드라인
-        ("pr_meta_b", 950, "5", None, None, True, 0, "#1F3A5F", 0),         # 보도자료 메타 라벨
-        ("pr_meta_n", 950, "5", None, None, False, 0, "#1E293B", 0),        # 보도자료 메타 값
+        ("default", 1000, "0", None, None, False, 0, "#000000", 0, 100),
+        ("title", 2000, "3", None, None, False, 0, "#000000", 0, 100),           # HY헤드라인M 20pt
+        ("h1", 1500, "2", None, None, False, 0, "#000000", 0, 100),              # HY울릉도M 15pt
+        ("body", body_h, "1", "6", "7", False, -2, "#000000", 1, 100),           # 휴먼명조+HCI Poppy+한양신명조
+        ("h2_b", body_h, "1", "6", "7", True, -2, "#000000", 1, 100),            # 굵은 본문
+        ("sub", sub_h, "1", "6", "7", False, -2, "#000000", 1, 100),             # … 부연 2pt 축소
+        ("note", note_h, "4", None, None, False, -2, "#000000", 0, 100),         # 한양중고딕 13pt (요약박스/주석)
+        ("note_b", note_h, "4", None, None, True, -2, "#000000", 0, 100),        # 한양중고딕 13pt 굵게
+        ("tbl_h", 1100, "5", None, None, True, 0, "#000000", 0, 100),            # 맑은 고딕 11pt 굵게
+        ("tbl_b", 1100, "5", None, None, False, 0, "#000000", 0, 100),           # 맑은 고딕 11pt
+        ("gap_sm", 500, "1", "6", "7", False, 0, "#000000", 0, 100),             # 5pt 작은 빈줄
+        ("gap_lg", 1200, "1", "6", "7", False, 0, "#000000", 0, 100),            # 12pt 큰 빈줄
+        ("off_org", 2000, "3", None, None, False, 0, "#1F3A5F", 0, 100),         # 시행공문 기관명
+        ("off_sign", 1800, "1", "6", "7", True, 0, "#000000", 0, 100),           # 발신명의
+        ("off_appr", 950, "5", None, None, False, 0, "#222222", 0, 100),         # 결재선
+        ("off_foot", 900, "5", None, None, False, 0, "#444444", 0, 100),         # 하단 기관정보
+        ("pr_badge_t", 1800, "3", None, None, False, 0, "#FFFFFF", 0, 100),      # 보도자료 배너
+        ("pr_badge_s", 950, "5", None, None, False, 0, "#E0F2FE", 0, 100),       # 보도자료 기관명
+        ("pr_hl_t", 1700, "3", None, None, False, 0, "#0F294A", 0, 100),         # 보도자료 헤드라인
+        ("pr_meta_b", 950, "5", None, None, True, 0, "#1F3A5F", 0, 100),         # 보도자료 메타 라벨
+        ("pr_meta_n", 950, "5", None, None, False, 0, "#1E293B", 0, 100),        # 보도자료 메타 값
+        # 한줄 맞춤 자동 자간 압축 (1~3단어 삐져나옴 방지)
+        ("body_t1", body_h, "1", "6", "7", False, -5, "#000000", 1, 98),
+        ("h2_b_t1", body_h, "1", "6", "7", True, -5, "#000000", 1, 98),
+        ("sub_t1", sub_h, "1", "6", "7", False, -5, "#000000", 1, 98),
+        ("body_t2", body_h, "1", "6", "7", False, -8, "#000000", 1, 95),
+        ("h2_b_t2", body_h, "1", "6", "7", True, -8, "#000000", 1, 95),
+        ("sub_t2", sub_h, "1", "6", "7", False, -8, "#000000", 1, 95),
+        # 네이티브 시각 개체용 글자 스타일
+        ("vo_wh", 1100, "5", None, None, True, 0, "#FFFFFF", 0, 100),            # 컬러 헤더 흰색 굵게
+        ("vo_bd", 1050, "5", None, None, False, 0, "#1E293B", 0, 100),           # 카드 본문
+        ("vo_ar", 1400, "5", None, None, True, 0, "#1F4E79", 0, 100),            # 화살표 ▶
     ]
     cs_ids = {}
     out = [f'<hh:charProperties itemCnt="{len(specs)}">']
-    for idx, (k, ht, hf, lf, sf, b, sp, col, kn) in enumerate(specs):
+    for idx, (k, ht, hf, lf, sf, b, sp, col, kn, rt) in enumerate(specs):
         cs_ids[k] = str(idx)
-        out.append(_charpr_xml(idx, ht, hf, lf, sf, b, sp, col, kn))
+        out.append(_charpr_xml(idx, ht, hf, lf, sf, b, sp, col, kn, rt))
     out.append("</hh:charProperties>")
     return "".join(out), cs_ids
 
@@ -685,6 +710,138 @@ def cmd_from_md(args):
         )
         return wrap_tbl_p(1, 2, [row], BODY_W, 2200, page_break=True)
 
+    def auto_tighten_chunks(chunks, cap):
+        """1줄 수용 폭을 살짝(1~3단어) 넘긴 문단만 자간(-5/-8)·장평(98/95)을 자동 압축해 1줄 맞춤."""
+        if style in ("official", "press"):
+            return chunks
+        vlen = 0.0
+        for cid, txt in chunks:
+            scale = 0.87 if cid == CS["sub"] else 1.0
+            for ch in txt:
+                vlen += (1.0 if ord(ch) > 127 else 0.55) * scale
+        if cap < vlen <= cap * 1.13:
+            mp = {CS["body"]: CS["body_t1"], CS["h2_b"]: CS["h2_b_t1"], CS["sub"]: CS["sub_t1"]}
+            return [(mp.get(c, c), t) for c, t in chunks]
+        if cap * 1.13 < vlen <= cap * 1.29:
+            mp = {CS["body"]: CS["body_t2"], CS["h2_b"]: CS["h2_b_t2"], CS["sub"]: CS["sub_t2"]}
+            return [(mp.get(c, c), t) for c, t in chunks]
+        return chunks
+
+    def _split_kv(item_s):
+        if ":" in item_s:
+            k, v = item_s.split(":", 1)
+            return _strip_md(k).strip(), _strip_md(v).strip()
+        if "：" in item_s:
+            k, v = item_s.split("：", 1)
+            return _strip_md(k).strip(), _strip_md(v).strip()
+        return _strip_md(item_s).strip(), ""
+
+    def mk_flow_xml(raw_s):
+        """[흐름] / [로드맵]: 한글 네이티브 단계 화살표 카드 표 (100% 편집 가능)."""
+        sep = ">" if ">" in raw_s else "|"
+        items = [_split_kv(x) for x in raw_s.split(sep) if x.strip()]
+        if not items:
+            return ""
+        n = len(items)
+        arr_w = 2200
+        card_w = (BODY_W - arr_w * (n - 1)) // n
+        n_cols = 2 * n - 1
+        r0, r1 = [], []
+        for idx, (title_k, desc_v) in enumerate(items):
+            ci = idx * 2
+            cw = card_w if idx < n - 1 else (BODY_W - arr_w * (n - 1) - card_w * (n - 1))
+            hdr_bf = BF["vo_hdr"] if idx % 2 == 0 else BF["vo_hdr2"]
+            r0.append(mk_cell_xml(ci, 0, cw, 1600, hdr_bf, [mk_p(PS["tbl_c"], [(CS["vo_wh"], title_k)])], pad=(180, 160)))
+            b_paras = [mk_p(PS["tbl_c"], [(CS["vo_bd"], ln.strip())]) for ln in re.split(r"[;\n]|<br\s*/?>", desc_v) if ln.strip()] or [mk_p(PS["tbl_c"], [(CS["vo_bd"], "")])]
+            r1.append(mk_cell_xml(ci, 1, cw, 2200, BF["vo_body"], b_paras, pad=(200, 180)))
+            if idx < n - 1:
+                r0.append(mk_cell_xml(ci + 1, 0, arr_w, 3800, BF["none"], [mk_p(PS["tbl_c"], [(CS["vo_ar"], "▶")])], rspan=2, pad=(60, 40)))
+        return wrap_tbl_p(2, n_cols, ["<hp:tr>" + "".join(r0) + "</hp:tr>", "<hp:tr>" + "".join(r1) + "</hp:tr>"], BODY_W, 3800)
+
+    def mk_gantt_xml(raw_s):
+        """[간트]: 과제(시작~끝월/분기) → 한글 네이티브 월별/분기별 추진 일정 간트차트."""
+        entries = []
+        is_quarter = "분기" in raw_s
+        for part in [x.strip() for x in raw_s.split("|") if x.strip()]:
+            m = re.match(r"^(.*?)\s*\(\s*(\d{1,2})\s*(?:[~∼\-]\s*(\d{1,2}))?\s*(월|분기)?\s*\)\s*$", part)
+            if m:
+                t_name = _strip_md(m.group(1)).strip()
+                s_n = int(m.group(2))
+                e_n = int(m.group(3)) if m.group(3) else s_n
+                entries.append((t_name, min(s_n, e_n), max(s_n, e_n)))
+            else:
+                entries.append((_strip_md(part), 1, 1))
+        if not entries:
+            return ""
+        mn = min(e[1] for e in entries)
+        mx = max(e[2] for e in entries)
+        if is_quarter:
+            cols = list(range(1, 5))
+            unit_sfx = "분기"
+        else:
+            lo = 1 if mn <= 6 and mx <= 6 else (7 if mn >= 7 else 1)
+            hi = 6 if mx <= 6 else 12
+            cols = list(range(lo, hi + 1))
+            unit_sfx = "월"
+        n_time = len(cols)
+        task_w = int(BODY_W * 0.36)
+        slot_w = (BODY_W - task_w) // n_time
+        hdr_cells = [mk_cell_xml(0, 0, task_w, 1500, BF["h_l"], [mk_p(PS["tbl_c"], [(CS["tbl_h"], "추진 과제")])], is_hdr=True, pad=(160, 200))]
+        for ti, cnum in enumerate(cols):
+            cw = slot_w if ti < n_time - 1 else (BODY_W - task_w - slot_w * (n_time - 1))
+            bf_h = BF["h_r"] if ti == n_time - 1 else BF["h_m"]
+            hdr_cells.append(mk_cell_xml(ti + 1, 0, cw, 1500, bf_h, [mk_p(PS["tbl_c"], [(CS["tbl_h"], f"{cnum}{unit_sfx}")])], is_hdr=True, pad=(140, 80)))
+        rows_xml = ["<hp:tr>" + "".join(hdr_cells) + "</hp:tr>"]
+        for ri, (t_name, s_n, e_n) in enumerate(entries, 1):
+            is_last = ri == len(entries)
+            bf_t = BF["o_l"] if (ri == 1 and is_last) else (BF["r1_l"] if ri == 1 else (BF["l_l"] if is_last else BF["d_l"]))
+            rcells = [mk_cell_xml(0, ri, task_w, 1400, bf_t, [mk_p(PS["tbl_l"], [(CS["tbl_b"], t_name)])], pad=(140, 220))]
+            for ti, cnum in enumerate(cols):
+                cw = slot_w if ti < n_time - 1 else (BODY_W - task_w - slot_w * (n_time - 1))
+                active = s_n <= cnum <= e_n
+                bf_c = BF["vo_gan_on"] if active else BF["vo_gan_off"]
+                rcells.append(mk_cell_xml(ti + 1, ri, cw, 1400, bf_c, [mk_p(PS["tbl_c"], [(CS["vo_wh"] if active else CS["tbl_b"], "")])], pad=(100, 40)))
+            rows_xml.append("<hp:tr>" + "".join(rcells) + "</hp:tr>")
+        return wrap_tbl_p(1 + len(entries), 1 + n_time, rows_xml, BODY_W, 1500 + 1400 * len(entries), repeat_hdr=True)
+
+    def mk_compare_xml(raw_s):
+        """[비교]: 현행(AS-IS) | 개선(TO-BE) 한글 네이티브 좌우 비교 박스."""
+        parts = [x.strip() for x in raw_s.split("|") if x.strip()]
+        if len(parts) < 2:
+            return ""
+        lk, lv = _split_kv(parts[0])
+        rk, rv = _split_kv(parts[1])
+        arr_w = 2600
+        side_w = (BODY_W - arr_w) // 2
+        r_w = BODY_W - arr_w - side_w
+        l_paras = [mk_p(PS["tbl_li"], [(CS["vo_bd"], "- " + x.strip())]) for x in re.split(r"[;\n]|<br\s*/?>", lv) if x.strip()] or [mk_p(PS["tbl_l"], [(CS["vo_bd"], "")])]
+        r_paras = [mk_p(PS["tbl_li"], [(CS["vo_bd"], "- " + x.strip())]) for x in re.split(r"[;\n]|<br\s*/?>", rv) if x.strip()] or [mk_p(PS["tbl_l"], [(CS["vo_bd"], "")])]
+        row0 = "<hp:tr>" + mk_cell_xml(0, 0, side_w, 1600, BF["vo_hdr_g"], [mk_p(PS["tbl_c"], [(CS["vo_wh"], lk or "현행 (AS-IS)")])], pad=(160, 200)) \
+               + mk_cell_xml(1, 0, arr_w, 4000, BF["none"], [mk_p(PS["tbl_c"], [(CS["vo_ar"], "▶")])], rspan=2, pad=(60, 40)) \
+               + mk_cell_xml(2, 0, r_w, 1600, BF["vo_hdr"], [mk_p(PS["tbl_c"], [(CS["vo_wh"], rk or "개선 (TO-BE)")])], pad=(160, 200)) + "</hp:tr>"
+        row1 = "<hp:tr>" + mk_cell_xml(0, 1, side_w, 2400, BF["vo_body"], l_paras, pad=(200, 240)) \
+               + mk_cell_xml(2, 1, r_w, 2400, BF["vo_body"], r_paras, pad=(200, 240)) + "</hp:tr>"
+        return wrap_tbl_p(2, 3, [row0, row1], BODY_W, 4000)
+
+    def mk_org_xml(raw_s):
+        """[체계]: 총괄: 역할 | 실행1: 역할 | 실행2: 역할 한글 네이티브 추진체계 카드."""
+        items = [_split_kv(x) for x in raw_s.split("|") if x.strip()]
+        if len(items) < 2:
+            return mk_flow_xml(raw_s)
+        top_k, top_v = items[0]
+        subs = items[1:]
+        n = len(subs)
+        cw_base = BODY_W // n
+        top_txt = f"{top_k}  |  {top_v}" if top_v else top_k
+        row0 = "<hp:tr>" + mk_cell_xml(0, 0, BODY_W, 1700, BF["vo_hdr"], [mk_p(PS["tbl_c"], [(CS["vo_wh"], top_txt)])], cspan=n, pad=(180, 220)) + "</hp:tr>"
+        r1, r2 = [], []
+        for idx, (sk, sv) in enumerate(subs):
+            cw = cw_base if idx < n - 1 else (BODY_W - cw_base * (n - 1))
+            r1.append(mk_cell_xml(idx, 1, cw, 1500, BF["vo_hdr2"], [mk_p(PS["tbl_c"], [(CS["vo_wh"], sk)])], pad=(150, 160)))
+            s_paras = [mk_p(PS["tbl_c"], [(CS["vo_bd"], ln.strip())]) for ln in re.split(r"[;\n]|<br\s*/?>", sv) if ln.strip()] or [mk_p(PS["tbl_c"], [(CS["vo_bd"], "")])]
+            r2.append(mk_cell_xml(idx, 2, cw, 2000, BF["vo_body"], s_paras, pad=(180, 160)))
+        return wrap_tbl_p(3, n, [row0, "<hp:tr>" + "".join(r1) + "</hp:tr>", "<hp:tr>" + "".join(r2) + "</hp:tr>"], BODY_W, 5200)
+
     bin_items = []  # list of (img_id, filename, png_bytes)
 
     def mk_pic_xml(png_path: Path):
@@ -785,9 +942,23 @@ def cmd_from_md(args):
             else:
                 chunks = [(CS["body"], " ○ ")] + split_ellipsis(CS["body"], txt)
             nxt_s = next((md_lines[j].strip() for j in range(i + 1, len(md_lines)) if md_lines[j].strip()), "")
-            has_child = bool(re.match(r"^(?:-\s|※|\||[<〈]\s*(?:표|그림)|[\(\[]\s*단위)", nxt_s)) and not re.match(r"^-\s*\*\*\(", nxt_s)
-            body_xmls.append(mk_p(PS["h2_kwn"] if has_child else PS["h2"], chunks))
+            has_child = bool(re.match(r"^(?:-\s|※|\||[<〈]\s*(?:표|그림)|[\(\[]\s*단위|\[(?:흐름|로드맵|간트|비교|체계)\])", nxt_s)) and not re.match(r"^-\s*\*\*\(", nxt_s)
+            body_xmls.append(mk_p(PS["h2_kwn"] if has_child else PS["h2"], auto_tighten_chunks(chunks, 31.5)))
             last_kind = "h2"
+            i += 1
+            continue
+        m_vo = re.match(r"^\[(흐름|로드맵|간트|비교|체계)\]\s*(.+)$", s)
+        if m_vo:
+            vkind, vbody = m_vo.group(1), m_vo.group(2).strip()
+            add_gap(large=False)
+            vo_xml = (
+                mk_flow_xml(vbody) if vkind in ("흐름", "로드맵")
+                else (mk_gantt_xml(vbody) if vkind == "간트"
+                      else (mk_compare_xml(vbody) if vkind == "비교" else mk_org_xml(vbody)))
+            )
+            if vo_xml:
+                body_xmls.append(vo_xml)
+                last_kind = "table"
             i += 1
             continue
         m_img = re.match(r"^!\[([^\]]*)\]\(([^)]+)\)$", s)
@@ -844,14 +1015,15 @@ def cmd_from_md(args):
             if m_bkw:
                 add_gap(large=False)
                 chunks = [(CS["body"], " ○ "), (CS["h2_b"], m_bkw.group(1) + " ")] + split_ellipsis(CS["body"], m_bkw.group(2))
-                body_xmls.append(mk_p(PS["h2"], chunks))
+                body_xmls.append(mk_p(PS["h2"], auto_tighten_chunks(chunks, 31.5)))
                 last_kind = "h2"
             elif m_skw:
                 chunks = [(CS["body"], "- "), (CS["h2_b"], m_skw.group(1) + " ")] + split_ellipsis(CS["body"], m_skw.group(2))
-                body_xmls.append(mk_p(PS["h3"], chunks))
+                body_xmls.append(mk_p(PS["h3"], auto_tighten_chunks(chunks, 29.0)))
                 last_kind = "h3"
             else:
-                body_xmls.append(mk_p(PS["h3"], [(CS["body"], "- ")] + split_ellipsis(CS["body"], inner)))
+                chunks = [(CS["body"], "- ")] + split_ellipsis(CS["body"], inner)
+                body_xmls.append(mk_p(PS["h3"], auto_tighten_chunks(chunks, 29.0)))
                 last_kind = "h3"
             i += 1
             continue
