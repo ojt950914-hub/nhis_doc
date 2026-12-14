@@ -981,10 +981,6 @@ def cmd_from_md(args):
             h1_txt = re.sub(r"^□\s*", "", _strip_md(s[3:])).strip()
             h1_txt = re.sub(r"^\d+\.\s*", "", h1_txt).strip()
             do_pb = pending_pb[0]
-            if not do_pb and style in ("plan", "result", "meeting") and cur_y[0] > 30000:
-                sec_h = _est_section_h(i)
-                if cur_y[0] + sec_h > PAGE_H and (sec_h <= PAGE_H * 0.95 or cur_y[0] > PAGE_H * 0.50):
-                    do_pb = True
             pending_pb[0] = False
             if do_pb:
                 cur_y[0] = 3600

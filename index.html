@@ -659,11 +659,7 @@ function generateHwpxBlob(mdText, style, imgMap) {
     }
     if (s.startsWith("## ")) {
       const h1 = stripMd(s.slice(3)).replace(/^□\s*/,"").replace(/^\d+\.\s*/,"").trim();
-      let doPb = pendingPb;
-      if (!doPb && (style==="plan"||style==="result"||style==="meeting") && curY > 30000) {
-        const sh = estSecH(i);
-        if (curY + sh > PAGE_H && (sh <= PAGE_H * 0.95 || curY > PAGE_H * 0.50)) doPb = true;
-      }
+      const doPb = pendingPb;
       pendingPb = false;
       if (doPb) { curY = 3600; bodyXmls.push(mkP(PS.h1, [[CS.h1, `□ ${h1}`]], true)); }
       else { addGap(true); curY += 3600; bodyXmls.push(mkP(PS.h1, [[CS.h1, `□ ${h1}`]])); }
