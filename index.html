@@ -352,6 +352,8 @@ function buildHeader(style) {
     ["tbl_c","CENTER",0,0,145,0,"KEEP_WORD"],
     ["tbl_l","LEFT",0,0,145,0,"KEEP_WORD"],
     ["tbl_r","RIGHT",0,0,145,0,"KEEP_WORD"],
+    ["cap_c","CENTER",0,0,145,1,"KEEP_WORD"],
+    ["cap_r","RIGHT",0,0,145,1,"KEEP_WORD"],
     ["tbl_li","LEFT",0,-1600,145,0,"KEEP_WORD"],
     ["tbl_li2","LEFT",1600,-1600,145,0,"KEEP_WORD"],
     ["box_in","JUSTIFY",0,0,145,0,"BREAK_WORD"],
@@ -408,7 +410,8 @@ function generateHwpxBlob(mdText, style, imgMap) {
     return `<hp:tc name="" header="${isHdr?1:0}" hasMargin="1" protect="0" editable="0" dirty="0" borderFillIDRef="${bfId}"><hp:subList id="" textDirection="HORIZONTAL" lineWrap="BREAK" vertAlign="CENTER" linkListIDRef="0" linkListNextIDRef="0" textWidth="0" textHeight="0" hasTextRef="0" hasNumRef="0">${paras.join("")}</hp:subList><hp:cellAddr colAddr="${ci}" rowAddr="${ri}"/><hp:cellSpan colSpan="${cspan}" rowSpan="${rspan}"/><hp:cellSz width="${w}" height="${h}"/><hp:cellMargin left="${pad[1]}" right="${pad[1]}" top="${pad[0]}" bottom="${pad[0]}"/></hp:tc>`;
   }
   function wrapTbl(nr, nc, rowsXml, tw=BODY_W, th=3600, rep=false, pb=false) {
-    const tbl = `<hp:tbl id="${nextId()}" zOrder="${nextZ()}" numberingType="TABLE" textWrap="TOP_AND_BOTTOM" textFlow="BOTH_SIDES" lock="0" dropcapstyle="None" pageBreak="CELL" repeatHeader="${rep?1:0}" rowCnt="${nr}" colCnt="${nc}" cellSpacing="0" borderFillIDRef="${BF.tbl_frame}" noAdjust="0"><hp:sz width="${tw}" widthRelTo="ABSOLUTE" height="${th}" heightRelTo="ABSOLUTE" protect="0"/><hp:pos treatAsChar="1" affectLSpacing="0" flowWithText="1" allowOverlap="0" holdAnchorAndSO="0" vertRelTo="PARA" horzRelTo="COLUMN" vertAlign="TOP" horzAlign="LEFT" vertOffset="0" horzOffset="0"/><hp:outMargin left="0" right="0" top="141" bottom="141"/><hp:inMargin left="510" right="510" top="340" bottom="340"/>${rowsXml.join("")}</hp:tbl>`;
+    const pbMode = nr > 5 ? "CELL" : "NONE";
+    const tbl = `<hp:tbl id="${nextId()}" zOrder="${nextZ()}" numberingType="TABLE" textWrap="TOP_AND_BOTTOM" textFlow="BOTH_SIDES" lock="0" dropcapstyle="None" pageBreak="${pbMode}" repeatHeader="${rep?1:0}" rowCnt="${nr}" colCnt="${nc}" cellSpacing="0" borderFillIDRef="${BF.tbl_frame}" noAdjust="0"><hp:sz width="${tw}" widthRelTo="ABSOLUTE" height="${th}" heightRelTo="ABSOLUTE" protect="0"/><hp:pos treatAsChar="1" affectLSpacing="0" flowWithText="1" allowOverlap="0" holdAnchorAndSO="0" vertRelTo="PARA" horzRelTo="COLUMN" vertAlign="TOP" horzAlign="LEFT" vertOffset="0" horzOffset="0"/><hp:outMargin left="0" right="0" top="141" bottom="141"/><hp:inMargin left="510" right="510" top="340" bottom="340"/>${rowsXml.join("")}</hp:tbl>`;
     return `<hp:p id="${nextId()}" paraPrIDRef="${PS.center}" styleIDRef="0" pageBreak="${pb?1:0}" columnBreak="0" merged="0"><hp:run charPrIDRef="${CS.tbl_b}">${tbl}<hp:t/></hp:run></hp:p>`;
   }
 
@@ -660,14 +663,14 @@ function generateHwpxBlob(mdText, style, imgMap) {
     }
     if (s.startsWith("> ")) {
       const bl = []; while (i<lines.length && lines[i].trim().startsWith("> ")) { bl.push(lines[i].trim().slice(2).trim()); i++; }
-      addGap(false);
+      if (lastKind !== "gap") bodyXmls.push(mkGap(false));
       const paras = bl.map((lt, li) => li===0 ? mkP(PS.box_in,[[CS.note_b,(stripMd(lt).startsWith("◈")?"":"◈ ")+stripMd(lt)]])
         : (/^(?:[-·•○※]\s)/.test(lt) ? mkP(PS.box_li,parseInlineBold(CS.note,CS.note_b,lt)) : mkP(PS.box_in,[[CS.note,"  "],...parseInlineBold(CS.note,CS.note_b,lt)])));
       bodyXmls.push(wrapTbl(1,1,["<hp:tr>"+mkCell(0,0,BODY_W,2200,BF.box,paras,1,1,false,[220,420])+"</hp:tr>"],BODY_W,2200));
       bodyXmls.push(mkGap(false)); lastKind = "gap"; continue;
     }
-    if (/^[<〈]\s*(?:표|그림)\s*[^>〉]+[>〉]/.test(s)) { addGap(false); bodyXmls.push(mkP(PS.tbl_c,[[CS.tbl_h,stripMd(s)]])); lastKind="caption"; i++; continue; }
-    if (/^[\(\[]\s*단위\s*[:：].+[\)\]]$/.test(s)) { bodyXmls.push(mkP(PS.tbl_r,[[CS.tbl_b,stripMd(s)]])); lastKind="caption"; i++; continue; }
+    if (/^[<〈]\s*(?:표|그림)\s*[^>〉]+[>〉]/.test(s)) { addGap(false); bodyXmls.push(mkP(PS.cap_c,[[CS.tbl_h,stripMd(s)]])); lastKind="caption"; i++; continue; }
+    if (/^[\(\[]\s*단위\s*[:：].+[\)\]]$/.test(s)) { bodyXmls.push(mkP(PS.cap_r,[[CS.tbl_b,stripMd(s)]])); lastKind="caption"; i++; continue; }
     if (s.startsWith("|")) {
       const raw = []; while (i<lines.length && lines[i].trim().startsWith("|")) { raw.push(lines[i].trim()); i++; }
       if (raw.length >= 2) {

@@ -340,6 +340,8 @@ def _build_paraprops_xml(style: str):
         ("tbl_c", "CENTER", 0, 0, 145, 0, "KEEP_WORD"),
         ("tbl_l", "LEFT", 0, 0, 145, 0, "KEEP_WORD"),
         ("tbl_r", "RIGHT", 0, 0, 145, 0, "KEEP_WORD"),
+        ("cap_c", "CENTER", 0, 0, 145, 1, "KEEP_WORD"),
+        ("cap_r", "RIGHT", 0, 0, 145, 1, "KEEP_WORD"),
         ("tbl_li", "LEFT", 0, -1600, 145, 0, "KEEP_WORD"),
         ("tbl_li2", "LEFT", 1600, -1600, 145, 0, "KEEP_WORD"),
         ("box_in", "JUSTIFY", 0, 0, 145, 0, "BREAK_WORD"),
@@ -525,9 +527,10 @@ def cmd_from_md(args):
         z = next_z()
         rh = "1" if repeat_hdr else "0"
         pb = "1" if page_break else "0"
+        pb_mode = "CELL" if n_rows > 5 else "NONE"
         tbl = (
             f'<hp:tbl id="{tid}" zOrder="{z}" numberingType="TABLE" textWrap="TOP_AND_BOTTOM" '
-            f'textFlow="BOTH_SIDES" lock="0" dropcapstyle="None" pageBreak="CELL" repeatHeader="{rh}" '
+            f'textFlow="BOTH_SIDES" lock="0" dropcapstyle="None" pageBreak="{pb_mode}" repeatHeader="{rh}" '
             f'rowCnt="{n_rows}" colCnt="{n_cols}" cellSpacing="0" borderFillIDRef="{BF["tbl_frame"]}" noAdjust="0">'
             f'<hp:sz width="{total_w}" widthRelTo="ABSOLUTE" height="{total_h}" heightRelTo="ABSOLUTE" protect="0"/>'
             '<hp:pos treatAsChar="1" affectLSpacing="0" flowWithText="1" allowOverlap="0" holdAnchorAndSO="0" '
@@ -982,19 +985,20 @@ def cmd_from_md(args):
             while i < len(md_lines) and md_lines[i].strip().startswith("> "):
                 box_lines.append(md_lines[i].strip()[2:].strip())
                 i += 1
-            add_gap(large=False)
+            if last_kind != "gap":
+                body_xmls.append(mk_gap(False))
             body_xmls.append(mk_box_xml(box_lines))
             body_xmls.append(mk_gap(False))
             last_kind = "gap"
             continue
         if re.match(r"^[<〈]\s*(?:표|그림)\s*[^>〉]+[>〉]", s):
             add_gap(large=False)
-            body_xmls.append(mk_p(PS["tbl_c"], [(CS["tbl_h"], _strip_md(s))]))
+            body_xmls.append(mk_p(PS["cap_c"], [(CS["tbl_h"], _strip_md(s))]))
             last_kind = "caption"
             i += 1
             continue
         if re.match(r"^[\(\[]\s*단위\s*[:：].+[\)\]]$", s):
-            body_xmls.append(mk_p(PS["tbl_r"], [(CS["tbl_b"], _strip_md(s))]))
+            body_xmls.append(mk_p(PS["cap_r"], [(CS["tbl_b"], _strip_md(s))]))
             last_kind = "caption"
             i += 1
             continue
