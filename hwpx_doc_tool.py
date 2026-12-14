@@ -348,7 +348,7 @@ def _build_paraprops_xml(style: str):
         ("tbl_li", "LEFT", 0, -1600, 160, 0, "KEEP_WORD"),
         ("tbl_li2", "LEFT", 1600, -1600, 160, 0, "KEEP_WORD"),
         ("box_in", "JUSTIFY", 0, 0, 160, 0, "BREAK_WORD"),
-        ("box_li", "JUSTIFY", 1000, -1800, 160, 0, "BREAK_WORD"),
+        ("box_li", "JUSTIFY", 400, -3400, 160, 0, "BREAK_WORD"),
     ]
     ps_ids = {}
     out = [f'<hh:paraProperties itemCnt="{len(specs)}">']
@@ -703,26 +703,18 @@ def cmd_from_md(args):
                 pfx = "◈ " if not t0.startswith("◈") else ""
                 paras.append(mk_p(PS["box_in"], [(CS["note_b"], pfx + t0)]))
             else:
-                m_bul = re.match(r"^([-·•○※]\s+)(.*)$", lt)
-                if m_bul:
-                    bpfx, rest = m_bul.group(1), m_bul.group(2).strip()
+                rest = re.sub(r"^(?:[-·•○]\s+)", "", lt).strip()
+                if rest.startswith("※"):
+                    paras.append(mk_p(PS["box_li"], parse_inline_bold(CS["note"], CS["note_b"], rest)))
+                else:
                     m_kw = re.match(r"^(?:\*\*)?(\([^)]+\))(?:\*\*)?\s*(.*)$", rest)
                     if m_kw:
-                        ch = [(CS["note"], bpfx), (CS["note_b"], m_kw.group(1) + (" " if m_kw.group(2) else ""))]
+                        ch = [(CS["note"], "○ "), (CS["note_b"], m_kw.group(1) + (" " if m_kw.group(2) else ""))]
                         if m_kw.group(2):
                             ch.extend(parse_inline_bold(CS["note"], CS["note_b"], m_kw.group(2)))
                         paras.append(mk_p(PS["box_li"], ch))
                     else:
-                        paras.append(mk_p(PS["box_li"], parse_inline_bold(CS["note"], CS["note_b"], lt)))
-                else:
-                    m_kw = re.match(r"^(?:\*\*)?(\([^)]+\))(?:\*\*)?\s*(.*)$", lt)
-                    if m_kw:
-                        ch = [(CS["note_b"], m_kw.group(1) + (" " if m_kw.group(2) else ""))]
-                        if m_kw.group(2):
-                            ch.extend(parse_inline_bold(CS["note"], CS["note_b"], m_kw.group(2)))
-                        paras.append(mk_p(PS["box_in"], ch))
-                    else:
-                        paras.append(mk_p(PS["box_in"], parse_inline_bold(CS["note"], CS["note_b"], lt)))
+                        paras.append(mk_p(PS["box_li"], [(CS["note"], "○ ")] + parse_inline_bold(CS["note"], CS["note_b"], rest)))
         row = "<hp:tr>" + mk_cell_xml(0, 0, BODY_W, 2200, BF["box"], paras, pad=(220, 420)) + "</hp:tr>"
         return wrap_tbl_p(1, 1, [row], BODY_W, 2200)
 

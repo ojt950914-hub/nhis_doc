@@ -358,7 +358,7 @@ function buildHeader(style) {
     ["tbl_li","LEFT",0,-1600,160,0,"KEEP_WORD"],
     ["tbl_li2","LEFT",1600,-1600,160,0,"KEEP_WORD"],
     ["box_in","JUSTIFY",0,0,160,0,"BREAK_WORD"],
-    ["box_li","JUSTIFY",1000,-1800,160,0,"BREAK_WORD"]
+    ["box_li","JUSTIFY",400,-3400,160,0,"BREAK_WORD"]
   ];
   const PS = {};
   let psXml = `<hh:paraProperties itemCnt="${psSpecs.length}">`;
@@ -694,15 +694,11 @@ function generateHwpxBlob(mdText, style, imgMap) {
       if (lastKind !== "gap") { bodyXmls.push(mkGap(false)); curY += 1000; }
       const paras = bl.map((lt, li) => {
         if (li === 0) return mkP(PS.box_in, [[CS.note_b, (stripMd(lt).startsWith("◈") ? "" : "◈ ") + stripMd(lt)]]);
-        const mb = lt.match(/^([-·•○※]\s+)(.*)$/);
-        if (mb) {
-          const mk = mb[2].trim().match(/^(?:\*\*)?(\([^)]+\))(?:\*\*)?\s*(.*)$/);
-          if (mk) return mkP(PS.box_li, [[CS.note, mb[1]], [CS.note_b, mk[1] + (mk[2] ? " " : "")], ...(mk[2] ? parseInlineBold(CS.note, CS.note_b, mk[2]) : [])]);
-          return mkP(PS.box_li, parseInlineBold(CS.note, CS.note_b, lt));
-        }
-        const mk = lt.match(/^(?:\*\*)?(\([^)]+\))(?:\*\*)?\s*(.*)$/);
-        if (mk) return mkP(PS.box_in, [[CS.note_b, mk[1] + (mk[2] ? " " : "")], ...(mk[2] ? parseInlineBold(CS.note, CS.note_b, mk[2]) : [])]);
-        return mkP(PS.box_in, parseInlineBold(CS.note, CS.note_b, lt));
+        const rest = lt.replace(/^[-·•○]\s+/, "").trim();
+        if (rest.startsWith("※")) return mkP(PS.box_li, parseInlineBold(CS.note, CS.note_b, rest));
+        const mk = rest.match(/^(?:\*\*)?(\([^)]+\))(?:\*\*)?\s*(.*)$/);
+        if (mk) return mkP(PS.box_li, [[CS.note, "○ "], [CS.note_b, mk[1] + (mk[2] ? " " : "")], ...(mk[2] ? parseInlineBold(CS.note, CS.note_b, mk[2]) : [])]);
+        return mkP(PS.box_li, [[CS.note, "○ "], ...parseInlineBold(CS.note, CS.note_b, rest)]);
       });
       bodyXmls.push(wrapTbl(1,1,["<hp:tr>"+mkCell(0,0,BODY_W,2200,BF.box,paras,1,1,false,[220,420])+"</hp:tr>"],BODY_W,2200));
       curY += 2000 + 2200 * bl.length;
