@@ -713,20 +713,7 @@ def cmd_from_md(args):
         return wrap_tbl_p(1, 2, [row], BODY_W, 2200, page_break=True)
 
     def auto_tighten_chunks(chunks, cap):
-        """1줄 수용 폭을 살짝(1~3단어) 넘긴 문단만 자간(-5/-8)·장평(98/95)을 자동 압축해 1줄 맞춤."""
-        if style in ("official", "press"):
-            return chunks
-        vlen = 0.0
-        for cid, txt in chunks:
-            scale = 0.87 if cid == CS["sub"] else 1.0
-            for ch in txt:
-                vlen += (1.0 if ord(ch) > 127 else 0.55) * scale
-        if cap < vlen <= cap * 1.13:
-            mp = {CS["body"]: CS["body_t1"], CS["h2_b"]: CS["h2_b_t1"], CS["sub"]: CS["sub_t1"]}
-            return [(mp.get(c, c), t) for c, t in chunks]
-        if cap * 1.13 < vlen <= cap * 1.29:
-            mp = {CS["body"]: CS["body_t2"], CS["h2_b"]: CS["h2_b_t2"], CS["sub"]: CS["sub_t2"]}
-            return [(mp.get(c, c), t) for c, t in chunks]
+        """일관된 타이포그래피 유지(장평 100%, 자간 -2 통일 — 줄별 제멋대로 압축 금지)."""
         return chunks
 
     def _split_kv(item_s):

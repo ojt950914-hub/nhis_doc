@@ -522,20 +522,7 @@ function generateHwpxBlob(mdText, style, imgMap) {
   }
 
   function autoTighten(chunks, cap) {
-    if (style === "official" || style === "press") return chunks;
-    let vlen = 0;
-    for (const [cid, txt] of chunks) {
-      const sc = cid === CS.sub ? 0.87 : 1.0;
-      for (const ch of txt) vlen += (ch.charCodeAt(0) > 127 ? 1.0 : 0.55) * sc;
-    }
-    if (vlen > cap && vlen <= cap * 1.13) {
-      const mp = {[CS.body]:CS.body_t1, [CS.h2_b]:CS.h2_b_t1, [CS.sub]:CS.sub_t1};
-      return chunks.map(([c, t]) => [mp[c] || c, t]);
-    }
-    if (vlen > cap * 1.13 && vlen <= cap * 1.29) {
-      const mp = {[CS.body]:CS.body_t2, [CS.h2_b]:CS.h2_b_t2, [CS.sub]:CS.sub_t2};
-      return chunks.map(([c, t]) => [mp[c] || c, t]);
-    }
+    // 일관된 타이포그래피 유지(장평 100%, 자간 -2 통일 — 줄별 제멋대로 압축 금지)
     return chunks;
   }
   function splitKV(str) {
