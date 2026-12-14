@@ -9,7 +9,8 @@
 ## 포함된 파일
 - `SKILL_WEB.md`: 웹 AI용 통합 지침서 (1단계 자유 기획·집필 ↔ 2단계 최종 HWPX 조판 분리 구조)
 - `GPT_GEM_INSTRUCTIONS.md`: **ChatGPT Custom GPTs · Google Gemini Gems 원클릭 등록용 시스템 지침** (한 번만 복붙해 등록하면 매번 URL 입력 불필요)
-- `hwpx_doc_tool.py`: 외부 패키지·Windows·한컴 COM 없이 순수 Python 표준 라이브러리만으로 `.hwpx`를 생성·검증하는 CLI 도구 (한줄 자간 자동 압축 · 지능형 표 열폭 · 숫자 우측정렬 · 하단 `- 1 -` 쪽번호)
+- `hwpx_doc_tool.py`: 외부 패키지·Windows·한컴 COM 없이 순수 Python 표준 라이브러리만으로 `.hwpx`를 생성·검증하는 CLI 도구 (본문 180%/표 160% · 지능형 표 열폭 · 숫자 우측정렬 · 인라인 백틱 자동제거 · 하단 `- 1 -` 쪽번호)
+- `hwpx_visual_qa.py`: 한컴 보안팝업 없이 `.hwpx`를 A4 전 쪽 PNG로 자동 렌더링해 고아 쪽·쪽 경계 잘림을 검수하는 무팝업 시각 QA CLI 도구
 - `index.html`: **GitHub Pages용 브라우저 단독 `.hwpx` 변환기** (마크다운 붙여넣기 1클릭 `.hwpx` 저장 + 생성 이미지 PNG 첨부 — 외부 서버 전송 0건)
 
 ---
