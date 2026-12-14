@@ -618,13 +618,35 @@ function generateHwpxBlob(mdText, style, imgMap) {
   }
 
   const lines = fixTildeLines(mdText.replace(/\r\n/g,"\n").split("\n"));
-  let titleTxt = "제목 없음", lastKind = "title";
+  let titleTxt = "제목 없음", lastKind = "title", curY = 6200, pendingPb = false;
+  const PAGE_H = 68500;
   const meta = {}, bodyXmls = [];
-  const addGap = (lg=false) => { if (lastKind !== "gap" && lastKind !== "title") { bodyXmls.push(mkGap(lg)); lastKind = "gap"; } };
+  const estLines = (txt, cap) => {
+    let v = 0; for (const c of stripMd(txt)) v += c.charCodeAt(0) > 127 ? 1.0 : 0.55;
+    return Math.max(1, Math.ceil(v / cap));
+  };
+  const estSecH = (startIdx) => {
+    let h = 3600;
+    for (let j = startIdx + 1; j < lines.length; j++) {
+      const t = lines[j].trim();
+      if (!t || t === "---") continue;
+      if (t.startsWith("## ") || t === "[쪽나눔]" || t === "---page---") break;
+      if (t.startsWith("### ") || t.startsWith("○")) h += 1000 + 2450 * estLines(t, 31.5);
+      else if (t.startsWith("- ")) h += 2350 * estLines(t, 29.0);
+      else if (t.startsWith("※")) h += 2050 * estLines(t, 36.0);
+      else if (t.startsWith("> ")) h += 2200;
+      else if (t.startsWith("|")) { if (!/^\|[\s:\-|]+\|$/.test(t)) h += 2100 + 1450 * ((t.match(/<br\s*\/?>/gi)||[]).length); }
+      else if (/^\[(흐름|로드맵|간트|비교|체계)\]/.test(t)) h += 5500;
+      else h += 2200;
+    }
+    return h;
+  };
+  const addGap = (lg=false) => { if (lastKind !== "gap" && lastKind !== "title") { bodyXmls.push(mkGap(lg)); curY += lg ? 1800 : 1000; lastKind = "gap"; } };
 
   for (let i=0; i<lines.length; ) {
     const s = lines[i].trim();
     if (!s || s === "---") { i++; continue; }
+    if (s === "[쪽나눔]" || s === "---page---") { pendingPb = true; curY = 0; lastKind = "title"; i++; continue; }
     const mm = s.match(/^@(수신|경유|보도시점|담당|문의)\s*[:：]\s*(.*)$/);
     if (mm) { meta[mm[1]] = stripMd(mm[2]); i++; continue; }
     if (s.startsWith("# ") && !s.startsWith("## ")) { titleTxt = stripMd(s.slice(2)); i++; continue; }
@@ -632,11 +654,19 @@ function generateHwpxBlob(mdText, style, imgMap) {
     if (ma) {
       const w0 = 8600;
       bodyXmls.push(wrapTbl(1,2,["<hp:tr>"+mkCell(0,0,w0,2200,BF.att_l,[mkP(PS.tbl_c,[[CS.h1,ma[1].replace(/\s+/g,"")]])],1,1,false,[180,240])+mkCell(1,0,BODY_W-w0,2200,BF.att_r,[mkP(PS.tbl_l,[[CS.h1,stripMd(ma[2])]])],1,1,false,[180,280])+"</hp:tr>"],BODY_W,2200,false,true));
-      bodyXmls.push(mkGap(false)); lastKind = "gap"; i++; continue;
+      bodyXmls.push(mkGap(false)); curY = 5000; pendingPb = false; lastKind = "gap"; i++; continue;
     }
     if (s.startsWith("## ")) {
       const h1 = stripMd(s.slice(3)).replace(/^□\s*/,"").replace(/^\d+\.\s*/,"").trim();
-      addGap(true); bodyXmls.push(mkP(PS.h1, [[CS.h1, `□ ${h1}`]])); bodyXmls.push(mkP(PS.h1, [[CS.gap_sm, ""]])); lastKind = "gap"; i++; continue;
+      let doPb = pendingPb;
+      if (!doPb && (style==="plan"||style==="result"||style==="meeting") && curY > 30000) {
+        const sh = estSecH(i);
+        if (curY + sh > PAGE_H && (sh <= PAGE_H * 0.95 || curY > PAGE_H * 0.50)) doPb = true;
+      }
+      pendingPb = false;
+      if (doPb) { curY = 3600; bodyXmls.push(mkP(PS.h1, [[CS.h1, `□ ${h1}`]], true)); }
+      else { addGap(true); curY += 3600; bodyXmls.push(mkP(PS.h1, [[CS.h1, `□ ${h1}`]])); }
+      bodyXmls.push(mkP(PS.h1, [[CS.gap_sm, ""]])); lastKind = "gap"; i++; continue;
     }
     if (s.startsWith("### ") || s.startsWith("○")) {
       if (lastKind !== "gap" && lastKind !== "title") addGap(false);
@@ -645,7 +675,7 @@ function generateHwpxBlob(mdText, style, imgMap) {
       const ch = mk ? [[CS.body," ○ "],[CS.h2_b,mk[1]+(mk[2]?" ":"")],...(mk[2]?splitEllipsis(CS.body,mk[2]):[])] : [[CS.body," ○ "],...splitEllipsis(CS.body,txt)];
       let nxt = ""; for (let j=i+1; j<lines.length; j++) if (lines[j].trim()) { nxt=lines[j].trim(); break; }
       const hasChild = /^(?:-\s|※|\||[<〈]\s*(?:표|그림)|[\(\[]\s*단위|\[(?:흐름|로드맵|간트|비교|체계)\])/.test(nxt) && !/^-\s*\*\*\(/.test(nxt);
-      bodyXmls.push(mkP(hasChild ? PS.h2_kwn : PS.h2, autoTighten(ch, 31.5))); lastKind = "h2"; i++; continue;
+      bodyXmls.push(mkP(hasChild ? PS.h2_kwn : PS.h2, autoTighten(ch, 31.5))); curY += 2450 * estLines(txt, 31.5); lastKind = "h2"; i++; continue;
     }
     const mvo = s.match(/^\[(흐름|로드맵|간트|비교|체계)\]\s*(.+)$/);
     if (mvo) {
@@ -663,11 +693,12 @@ function generateHwpxBlob(mdText, style, imgMap) {
     }
     if (s.startsWith("> ")) {
       const bl = []; while (i<lines.length && lines[i].trim().startsWith("> ")) { bl.push(lines[i].trim().slice(2).trim()); i++; }
-      if (lastKind !== "gap") bodyXmls.push(mkGap(false));
+      if (lastKind !== "gap") { bodyXmls.push(mkGap(false)); curY += 1000; }
       const paras = bl.map((lt, li) => li===0 ? mkP(PS.box_in,[[CS.note_b,(stripMd(lt).startsWith("◈")?"":"◈ ")+stripMd(lt)]])
         : (/^(?:[-·•○※]\s)/.test(lt) ? mkP(PS.box_li,parseInlineBold(CS.note,CS.note_b,lt)) : mkP(PS.box_in,[[CS.note,"  "],...parseInlineBold(CS.note,CS.note_b,lt)])));
       bodyXmls.push(wrapTbl(1,1,["<hp:tr>"+mkCell(0,0,BODY_W,2200,BF.box,paras,1,1,false,[220,420])+"</hp:tr>"],BODY_W,2200));
-      bodyXmls.push(mkGap(false)); lastKind = "gap"; continue;
+      curY += 2000 + 2200 * bl.length;
+      bodyXmls.push(mkGap(false)); curY += 1000; lastKind = "gap"; continue;
     }
     if (/^[<〈]\s*(?:표|그림)\s*[^>〉]+[>〉]/.test(s)) { addGap(false); bodyXmls.push(mkP(PS.cap_c,[[CS.tbl_h,stripMd(s)]])); lastKind="caption"; i++; continue; }
     if (/^[\(\[]\s*단위\s*[:：].+[\)\]]$/.test(s)) { bodyXmls.push(mkP(PS.cap_r,[[CS.tbl_b,stripMd(s)]])); lastKind="caption"; i++; continue; }
@@ -693,17 +724,17 @@ function generateHwpxBlob(mdText, style, imgMap) {
           rowsData.push(cs.slice(0, headers.length));
         });
         if (lastKind !== "gap" && lastKind !== "title" && lastKind !== "caption") addGap(false);
-        bodyXmls.push(mkTable(headers, rowsData, aligns, hiRows)); lastKind = "table"; continue;
+        bodyXmls.push(mkTable(headers, rowsData, aligns, hiRows)); curY += 2300 * (1 + rowsData.length); lastKind = "table"; continue;
       }
     }
     const mn = s.match(/^(?:-\s*)?※\s*(.*)$/);
-    if (mn) { bodyXmls.push(mkP(PS.note,[[CS.note,"   ※ "+stripMd(mn[1])]])); lastKind="note"; i++; continue; }
+    if (mn) { bodyXmls.push(mkP(PS.note,[[CS.note,"   ※ "+stripMd(mn[1])]])); curY += 2050 * estLines(mn[1], 36.0); lastKind="note"; i++; continue; }
     if (s.startsWith("- ")) {
       const inner = s.slice(2).trim();
       const mb = inner.match(/^\*\*(\([^)]+\))\*\*\s*(.*)$/), ms = inner.match(/^(\([^)]+\))\s*(.*)$/);
-      if (mb) { addGap(false); bodyXmls.push(mkP(PS.h2, autoTighten([[CS.body," ○ "],[CS.h2_b,mb[1]+" "],...splitEllipsis(CS.body,mb[2])], 31.5))); lastKind="h2"; }
-      else if (ms) { bodyXmls.push(mkP(PS.h3, autoTighten([[CS.body,"- "],[CS.h2_b,ms[1]+" "],...splitEllipsis(CS.body,ms[2])], 29.0))); lastKind="h3"; }
-      else { bodyXmls.push(mkP(PS.h3, autoTighten([[CS.body,"- "],...splitEllipsis(CS.body,inner)], 29.0))); lastKind="h3"; }
+      if (mb) { addGap(false); bodyXmls.push(mkP(PS.h2, autoTighten([[CS.body," ○ "],[CS.h2_b,mb[1]+" "],...splitEllipsis(CS.body,mb[2])], 31.5))); curY += 2450 * estLines(inner, 31.5); lastKind="h2"; }
+      else if (ms) { bodyXmls.push(mkP(PS.h3, autoTighten([[CS.body,"- "],[CS.h2_b,ms[1]+" "],...splitEllipsis(CS.body,ms[2])], 29.0))); curY += 2350 * estLines(inner, 29.0); lastKind="h3"; }
+      else { bodyXmls.push(mkP(PS.h3, autoTighten([[CS.body,"- "],...splitEllipsis(CS.body,inner)], 29.0))); curY += 2350 * estLines(inner, 29.0); lastKind="h3"; }
       i++; continue;
     }
     if (/^붙임\s+/.test(s)) {

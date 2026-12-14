@@ -901,16 +901,61 @@ def cmd_from_md(args):
     body_xmls = []
     last_kind = "title"
 
+    PAGE_H = 68500  # A4 가용 본문 높이(HWPUNIT, 여백·쪽번호 제외 안전 여유 반영)
+    cur_y = [6200]  # 상단 제목박스 반영 초기값
+    pending_pb = [False]
+
+    def _est_lines(txt, cap):
+        v = sum(1.0 if ord(c) > 127 else 0.55 for c in _strip_md(txt))
+        return max(1, int((v + cap - 0.01) // cap))
+
+    def _est_section_h(start_idx):
+        """현재 ## □부터 다음 ## 전까지의 대략 높이(HWPUNIT) 추정 — 1쪽 끝 잘림 방지용."""
+        h = 3600
+        j = start_idx + 1
+        while j < len(md_lines):
+            t = md_lines[j].strip()
+            if not t or t == "---":
+                j += 1
+                continue
+            if t.startswith("## ") or t in ("[쪽나눔]", "---page---"):
+                break
+            if t.startswith("### ") or t.startswith("○"):
+                h += 1000 + 2450 * _est_lines(t, 31.5)
+            elif t.startswith("- "):
+                h += 2350 * _est_lines(t, 29.0)
+            elif t.startswith("※"):
+                h += 2050 * _est_lines(t, 36.0)
+            elif t.startswith("> "):
+                h += 2200
+            elif t.startswith("|"):
+                if not re.match(r"^\|[\s:\-|]+\|$", t):
+                    brs = len(re.findall(r"<br\s*/?>", t, flags=re.I))
+                    h += 2100 + 1450 * brs
+            elif re.match(r"^\[(흐름|로드맵|간트|비교|체계)\]", t):
+                h += 5500
+            else:
+                h += 2200
+            j += 1
+        return h
+
     def add_gap(large=False):
         nonlocal last_kind
         if last_kind not in ("gap", "title"):
             body_xmls.append(mk_gap(large))
+            cur_y[0] += 1800 if large else 1000
             last_kind = "gap"
 
     i = 0
     while i < len(md_lines):
         s = md_lines[i].strip()
         if not s or s == "---":
+            i += 1
+            continue
+        if s in ("[쪽나눔]", "---page---"):
+            pending_pb[0] = True
+            cur_y[0] = 0
+            last_kind = "title"
             i += 1
             continue
         m_meta = re.match(r"^@(수신|경유|보도시점|담당|문의)\s*[:：]\s*(.*)$", s)
@@ -926,14 +971,27 @@ def cmd_from_md(args):
         if m_att:
             body_xmls.append(mk_attach_xml(m_att.group(1).replace(" ", ""), _strip_md(m_att.group(2))))
             body_xmls.append(mk_gap(False))
+            cur_y[0] = 5000
+            pending_pb[0] = False
             last_kind = "gap"
             i += 1
             continue
         if s.startswith("## "):
             h1_txt = re.sub(r"^□\s*", "", _strip_md(s[3:])).strip()
             h1_txt = re.sub(r"^\d+\.\s*", "", h1_txt).strip()
-            add_gap(large=True)
-            body_xmls.append(mk_p(PS["h1"], [(CS["h1"], f"□ {h1_txt}")]))
+            do_pb = pending_pb[0]
+            if not do_pb and style in ("plan", "result", "meeting") and cur_y[0] > 30000:
+                sec_h = _est_section_h(i)
+                if cur_y[0] + sec_h > PAGE_H and (sec_h <= PAGE_H * 0.95 or cur_y[0] > PAGE_H * 0.50):
+                    do_pb = True
+            pending_pb[0] = False
+            if do_pb:
+                cur_y[0] = 3600
+                body_xmls.append(mk_p(PS["h1"], [(CS["h1"], f"□ {h1_txt}")], page_break=True))
+            else:
+                add_gap(large=True)
+                cur_y[0] += 3600
+                body_xmls.append(mk_p(PS["h1"], [(CS["h1"], f"□ {h1_txt}")]))
             body_xmls.append(mk_p(PS["h1"], [(CS["gap_sm"], "")]))
             last_kind = "gap"
             i += 1
@@ -952,6 +1010,7 @@ def cmd_from_md(args):
             nxt_s = next((md_lines[j].strip() for j in range(i + 1, len(md_lines)) if md_lines[j].strip()), "")
             has_child = bool(re.match(r"^(?:-\s|※|\||[<〈]\s*(?:표|그림)|[\(\[]\s*단위|\[(?:흐름|로드맵|간트|비교|체계)\])", nxt_s)) and not re.match(r"^-\s*\*\*\(", nxt_s)
             body_xmls.append(mk_p(PS["h2_kwn"] if has_child else PS["h2"], auto_tighten_chunks(chunks, 31.5)))
+            cur_y[0] += 2450 * _est_lines(txt, 31.5)
             last_kind = "h2"
             i += 1
             continue
@@ -987,8 +1046,11 @@ def cmd_from_md(args):
                 i += 1
             if last_kind != "gap":
                 body_xmls.append(mk_gap(False))
+                cur_y[0] += 1000
             body_xmls.append(mk_box_xml(box_lines))
+            cur_y[0] += 2000 + 2200 * len(box_lines)
             body_xmls.append(mk_gap(False))
+            cur_y[0] += 1000
             last_kind = "gap"
             continue
         if re.match(r"^[<〈]\s*(?:표|그림)\s*[^>〉]+[>〉]", s):
@@ -1008,12 +1070,15 @@ def cmd_from_md(args):
                 if last_kind not in ("gap", "title", "caption"):
                     add_gap(large=False)
                 body_xmls.append(mk_table_xml(*parsed))
+                t_rows = 1 + len(parsed[1])
+                cur_y[0] += 2300 * t_rows
                 last_kind = "table"
                 i = next_i
                 continue
         m_note = re.match(r"^(?:-\s*)?※\s*(.*)$", s)
         if m_note:
             body_xmls.append(mk_p(PS["note"], [(CS["note"], "   ※ " + _strip_md(m_note.group(1)))]))
+            cur_y[0] += 2050 * _est_lines(m_note.group(1), 36.0)
             last_kind = "note"
             i += 1
             continue
@@ -1025,14 +1090,17 @@ def cmd_from_md(args):
                 add_gap(large=False)
                 chunks = [(CS["body"], " ○ "), (CS["h2_b"], m_bkw.group(1) + " ")] + split_ellipsis(CS["body"], m_bkw.group(2))
                 body_xmls.append(mk_p(PS["h2"], auto_tighten_chunks(chunks, 31.5)))
+                cur_y[0] += 2450 * _est_lines(inner, 31.5)
                 last_kind = "h2"
             elif m_skw:
                 chunks = [(CS["body"], "- "), (CS["h2_b"], m_skw.group(1) + " ")] + split_ellipsis(CS["body"], m_skw.group(2))
                 body_xmls.append(mk_p(PS["h3"], auto_tighten_chunks(chunks, 29.0)))
+                cur_y[0] += 2350 * _est_lines(inner, 29.0)
                 last_kind = "h3"
             else:
                 chunks = [(CS["body"], "- ")] + split_ellipsis(CS["body"], inner)
                 body_xmls.append(mk_p(PS["h3"], auto_tighten_chunks(chunks, 29.0)))
+                cur_y[0] += 2350 * _est_lines(inner, 29.0)
                 last_kind = "h3"
             i += 1
             continue
