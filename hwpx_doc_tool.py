@@ -61,7 +61,9 @@ def _xesc(s: str) -> str:
 
 
 def _strip_md(s: str) -> str:
-    return re.sub(r"\*\*(.+?)\*\*", r"\1", s).strip()
+    s = re.sub(r"\*\*(.+?)\*\*", r"\1", s)
+    s = re.sub(r"`([^`]+)`", r"\1", s)
+    return s.strip()
 
 
 def _png_size(data: bytes):
@@ -444,6 +446,7 @@ def cmd_from_md(args):
         return str(z_ord[0])
 
     def parse_inline_bold(cs_norm, cs_bold, text):
+        text = re.sub(r"`([^`]+)`", r"\1", text)
         parts = []
         pos = 0
         for m in re.finditer(r"\*\*(.+?)\*\*", text):
@@ -499,7 +502,8 @@ def cmd_from_md(args):
         runs = []
         for idx, (cs_id, txt) in enumerate(chunks):
             prefix = sec_pr if (first_sec and idx == 0) else ""
-            t_xml = f"<hp:t>{_xesc(txt)}</hp:t>" if txt else "<hp:t/>"
+            clean_txt = re.sub(r"`([^`]+)`", r"\1", txt) if txt else ""
+            t_xml = f"<hp:t>{_xesc(clean_txt)}</hp:t>" if clean_txt else "<hp:t/>"
             runs.append(f'<hp:run charPrIDRef="{cs_id}">{prefix}{t_xml}</hp:run>')
         if not runs and first_sec:
             runs.append(f'<hp:run charPrIDRef="0">{sec_pr}<hp:t/></hp:run>')

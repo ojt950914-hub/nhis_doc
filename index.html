@@ -232,7 +232,7 @@ const FONTS = [
   ["4","한양중고딕","HFT"],["5","맑은 고딕","TTF"],["6","HCI Poppy","HFT"],["7","한양신명조","HFT"]
 ];
 const xesc = s => String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
-const stripMd = s => String(s).replace(/\*\*(.+?)\*\*/g,"$1").trim();
+const stripMd = s => String(s).replace(/\*\*(.+?)\*\*/g,"$1").replace(/`([^`]+)`/g,"$1").trim();
 
 function buildHeader(style) {
   const langs = ["HANGUL","LATIN","HANJA","JAPANESE","OTHER","SYMBOL","USER"];
@@ -381,6 +381,7 @@ function generateHwpxBlob(mdText, style, imgMap) {
   const nextZ = () => String(++zOrd);
 
   function parseInlineBold(csN, csB, text) {
+    text = String(text).replace(/`([^`]+)`/g, "$1");
     const out = []; let pos = 0;
     const re = /\*\*(.+?)\*\*/g; let m;
     while ((m = re.exec(text)) !== null) {
@@ -403,7 +404,7 @@ function generateHwpxBlob(mdText, style, imgMap) {
   function mkP(psId, chunks, pageBreak=false, firstSec=false) {
     const pageNumCtrl = (firstSec && style !== "official") ? '<hp:ctrl><hp:pageNum pos="BOTTOM_CENTER" formatType="DIGIT" sideChar="-"/></hp:ctrl>' : "";
     const secPr = firstSec ? '<hp:secPr id="" textDirection="HORIZONTAL" spaceColumns="1134" tabStop="8000" tabStopVal="4000" tabStopUnit="HWPUNIT" outlineShapeIDRef="1" memoShapeIDRef="0" textVerticalWidthHead="0" masterPageCnt="0"><hp:grid lineGrid="0" charGrid="0" wonggojiFormat="0"/><hp:startNum pageStartsOn="BOTH" page="0" pic="0" tbl="0" equation="0"/><hp:visibility hideFirstHeader="0" hideFirstFooter="0" hideFirstMasterPage="0" border="SHOW_ALL" fill="SHOW_ALL" hideFirstPageNum="0" hideFirstEmptyLine="0" showLineNumber="0"/><hp:lineNumberShape restartType="0" countBy="0" distance="0" startNumber="0"/><hp:pagePr landscape="WIDELY" width="59528" height="84188" gutterType="LEFT_ONLY"><hp:margin header="2835" footer="2835" gutter="0" left="5669" right="5669" top="4252" bottom="2835"/></hp:pagePr><hp:footNotePr><hp:autoNumFormat type="DIGIT" userChar="" prefixChar="" suffixChar=")" supscript="0"/><hp:noteLine length="-1" type="SOLID" width="0.12 mm" color="#000000"/><hp:noteSpacing betweenNotes="283" belowLine="567" aboveLine="850"/><hp:numbering type="CONTINUOUS" newNum="1"/><hp:placement place="EACH_COLUMN" beneathText="0"/></hp:footNotePr><hp:endNotePr><hp:autoNumFormat type="DIGIT" userChar="" prefixChar="" suffixChar=")" supscript="0"/><hp:noteLine length="14692344" type="SOLID" width="0.12 mm" color="#000000"/><hp:noteSpacing betweenNotes="0" belowLine="567" aboveLine="850"/><hp:numbering type="CONTINUOUS" newNum="1"/><hp:placement place="END_OF_DOCUMENT" beneathText="0"/></hp:endNotePr><hp:pageBorderFill type="BOTH" borderFillIDRef="1" textBorder="PAPER" headerInside="0" footerInside="0" fillArea="PAPER"><hp:offset left="1417" right="1417" top="1417" bottom="1417"/></hp:pageBorderFill></hp:secPr><hp:ctrl><hp:colPr id="" type="NEWSPAPER" layout="LEFT" colCount="1" sameSz="1" sameGap="0"/></hp:ctrl>' + pageNumCtrl : "";
-    const runs = chunks.map(([c, t], idx) => `<hp:run charPrIDRef="${c}">${firstSec && idx===0 ? secPr : ""}${t ? `<hp:t>${xesc(t)}</hp:t>` : "<hp:t/>"}</hp:run>`).join("");
+    const runs = chunks.map(([c, t], idx) => { const ct = t ? String(t).replace(/`([^`]+)`/g, "$1") : ""; return `<hp:run charPrIDRef="${c}">${firstSec && idx===0 ? secPr : ""}${ct ? `<hp:t>${xesc(ct)}</hp:t>` : "<hp:t/>"}</hp:run>`; }).join("");
     return `<hp:p id="${nextId()}" paraPrIDRef="${psId}" styleIDRef="0" pageBreak="${pageBreak?1:0}" columnBreak="0" merged="0">${runs}</hp:p>`;
   }
   const mkGap = (lg=false) => mkP(PS.gap, [[lg ? CS.gap_lg : CS.gap_sm, ""]]);
