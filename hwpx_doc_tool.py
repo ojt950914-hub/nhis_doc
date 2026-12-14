@@ -34,7 +34,7 @@ NS_DECL = (
     'xmlns:config="urn:oasis:names:tc:opendocument:xmlns:config:1.0"'
 )
 
-BODY_W = 47638  # 168mm (A4 210mm - 좌우 여백 20mm*2 기준 안전 폭)
+BODY_W = 48190  # 170.0mm (A4 59528 - 좌우 여백 5669*2 정확 일치)
 
 # 폰트 테이블 (전 언어 슬롯 통일 ID)
 # 0: 함초롬바탕(TTF), 1: 휴먼명조(TTF), 2: HY울릉도M(TTF), 3: HY헤드라인M(TTF),
@@ -282,6 +282,7 @@ def _build_charprops_xml(style: str):
         ("vo_bd", 1050, "5", None, None, False, 0, "#1E293B", 0, 100),           # 카드 본문
         ("vo_ar", 1200, "5", None, None, True, 0, "#64748B", 0, 100),            # 화살표 ▶ / ▼ (은은한 슬레이트)
         ("vo_dot", 1100, "5", None, None, True, 0, "#1F4E79", 0, 100),           # 간트 ● 마커
+        ("sec_anc", 100, "1", "6", "7", False, 0, "#000000", 0, 100),            # 1pt 섹션 앵커(상단 여백 15mm 정확 일치)
     ]
     cs_ids = {}
     out = [f'<hh:charProperties itemCnt="{len(specs)}">']
@@ -333,7 +334,7 @@ def _build_paraprops_xml(style: str):
         ("h2_kwn", "JUSTIFY", 0, h2_ind, 180, 1, "BREAK_WORD"),
         ("h3", "JUSTIFY", h3_l, h3_ind, 180, 0, "BREAK_WORD"),
         ("att_sub", "JUSTIFY", att_l, att_ind, 180, 0, "BREAK_WORD"),
-        ("note", "LEFT", 0, -4400, 180, 0, "KEEP_WORD"),
+        ("note", "LEFT", 0, -5800, 180, 0, "KEEP_WORD"),
         ("gap", "JUSTIFY", 0, 0, 100, 0, "BREAK_WORD"),
         ("center", "CENTER", 0, 0, 180, 0, "KEEP_WORD"),
         ("plain", "JUSTIFY", 0, 0, 180, 0, "BREAK_WORD"),
@@ -921,17 +922,17 @@ def cmd_from_md(args):
             if t.startswith("## ") or t in ("[쪽나눔]", "---page---"):
                 break
             if t.startswith("### ") or t.startswith("○"):
-                h += 1000 + 2450 * _est_lines(t, 31.5)
+                h += 1000 + 2700 * _est_lines(t, 31.5)
             elif t.startswith("- "):
-                h += 2350 * _est_lines(t, 29.0)
+                h += 2600 * _est_lines(t, 29.0)
             elif t.startswith("※"):
-                h += 2050 * _est_lines(t, 36.0)
+                h += 2340 * _est_lines(t, 36.0)
             elif t.startswith("> "):
-                h += 2200
+                h += 2400
             elif t.startswith("|"):
                 if not re.match(r"^\|[\s:\-|]+\|$", t):
                     brs = len(re.findall(r"<br\s*/?>", t, flags=re.I))
-                    h += 2100 + 1450 * brs
+                    h += 2350 + 1600 * brs
             elif re.match(r"^\[(흐름|로드맵|간트|비교|체계)\]", t):
                 h += 5500
             else:
@@ -1010,7 +1011,7 @@ def cmd_from_md(args):
             nxt_s = next((md_lines[j].strip() for j in range(i + 1, len(md_lines)) if md_lines[j].strip()), "")
             has_child = bool(re.match(r"^(?:-\s|※|\||[<〈]\s*(?:표|그림)|[\(\[]\s*단위|\[(?:흐름|로드맵|간트|비교|체계)\])", nxt_s)) and not re.match(r"^-\s*\*\*\(", nxt_s)
             body_xmls.append(mk_p(PS["h2_kwn"] if has_child else PS["h2"], auto_tighten_chunks(chunks, 31.5)))
-            cur_y[0] += 2450 * _est_lines(txt, 31.5)
+            cur_y[0] += 2700 * _est_lines(txt, 31.5)
             last_kind = "h2"
             i += 1
             continue
@@ -1071,14 +1072,14 @@ def cmd_from_md(args):
                     add_gap(large=False)
                 body_xmls.append(mk_table_xml(*parsed))
                 t_rows = 1 + len(parsed[1])
-                cur_y[0] += 2300 * t_rows
+                cur_y[0] += 2500 * t_rows
                 last_kind = "table"
                 i = next_i
                 continue
         m_note = re.match(r"^(?:-\s*)?※\s*(.*)$", s)
         if m_note:
             body_xmls.append(mk_p(PS["note"], [(CS["note"], "   ※ " + _strip_md(m_note.group(1)))]))
-            cur_y[0] += 2050 * _est_lines(m_note.group(1), 36.0)
+            cur_y[0] += 2340 * _est_lines(m_note.group(1), 36.0)
             last_kind = "note"
             i += 1
             continue
@@ -1090,17 +1091,17 @@ def cmd_from_md(args):
                 add_gap(large=False)
                 chunks = [(CS["body"], " ○ "), (CS["h2_b"], m_bkw.group(1) + " ")] + split_ellipsis(CS["body"], m_bkw.group(2))
                 body_xmls.append(mk_p(PS["h2"], auto_tighten_chunks(chunks, 31.5)))
-                cur_y[0] += 2450 * _est_lines(inner, 31.5)
+                cur_y[0] += 2700 * _est_lines(inner, 31.5)
                 last_kind = "h2"
             elif m_skw:
                 chunks = [(CS["body"], "- "), (CS["h2_b"], m_skw.group(1) + " ")] + split_ellipsis(CS["body"], m_skw.group(2))
                 body_xmls.append(mk_p(PS["h3"], auto_tighten_chunks(chunks, 29.0)))
-                cur_y[0] += 2350 * _est_lines(inner, 29.0)
+                cur_y[0] += 2600 * _est_lines(inner, 29.0)
                 last_kind = "h3"
             else:
                 chunks = [(CS["body"], "- ")] + split_ellipsis(CS["body"], inner)
                 body_xmls.append(mk_p(PS["h3"], auto_tighten_chunks(chunks, 29.0)))
-                cur_y[0] += 2350 * _est_lines(inner, 29.0)
+                cur_y[0] += 2600 * _est_lines(inner, 29.0)
                 last_kind = "h3"
             i += 1
             continue
@@ -1156,7 +1157,7 @@ def cmd_from_md(args):
         body_xmls.append(wrap_tbl_p(2, 1, f_rows, BODY_W, 3200))
 
     # 섹션 조립 (첫 문단에 secPr 포함)
-    first_p = mk_p(PS["gap"], [(CS["gap_sm"], "")], first_sec=True)
+    first_p = mk_p(PS["gap"], [(CS["sec_anc"], "")], first_sec=True)
     title_block = mk_title_header(title_txt, meta_kv)
     section0_xml = (
         '<?xml version="1.0" encoding="UTF-8" standalone="yes" ?>'
