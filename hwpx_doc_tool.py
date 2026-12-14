@@ -703,10 +703,26 @@ def cmd_from_md(args):
                 pfx = "◈ " if not t0.startswith("◈") else ""
                 paras.append(mk_p(PS["box_in"], [(CS["note_b"], pfx + t0)]))
             else:
-                if re.match(r"^(?:[-·•○※]\s)", lt):
-                    paras.append(mk_p(PS["box_li"], parse_inline_bold(CS["note"], CS["note_b"], lt)))
+                m_bul = re.match(r"^([-·•○※]\s+)(.*)$", lt)
+                if m_bul:
+                    bpfx, rest = m_bul.group(1), m_bul.group(2).strip()
+                    m_kw = re.match(r"^(?:\*\*)?(\([^)]+\))(?:\*\*)?\s*(.*)$", rest)
+                    if m_kw:
+                        ch = [(CS["note"], bpfx), (CS["note_b"], m_kw.group(1) + (" " if m_kw.group(2) else ""))]
+                        if m_kw.group(2):
+                            ch.extend(parse_inline_bold(CS["note"], CS["note_b"], m_kw.group(2)))
+                        paras.append(mk_p(PS["box_li"], ch))
+                    else:
+                        paras.append(mk_p(PS["box_li"], parse_inline_bold(CS["note"], CS["note_b"], lt)))
                 else:
-                    paras.append(mk_p(PS["box_in"], [(CS["note"], "  ")] + parse_inline_bold(CS["note"], CS["note_b"], lt)))
+                    m_kw = re.match(r"^(?:\*\*)?(\([^)]+\))(?:\*\*)?\s*(.*)$", lt)
+                    if m_kw:
+                        ch = [(CS["note_b"], m_kw.group(1) + (" " if m_kw.group(2) else ""))]
+                        if m_kw.group(2):
+                            ch.extend(parse_inline_bold(CS["note"], CS["note_b"], m_kw.group(2)))
+                        paras.append(mk_p(PS["box_in"], ch))
+                    else:
+                        paras.append(mk_p(PS["box_in"], parse_inline_bold(CS["note"], CS["note_b"], lt)))
         row = "<hp:tr>" + mk_cell_xml(0, 0, BODY_W, 2200, BF["box"], paras, pad=(220, 420)) + "</hp:tr>"
         return wrap_tbl_p(1, 1, [row], BODY_W, 2200)
 

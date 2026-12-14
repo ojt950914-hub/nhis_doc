@@ -692,8 +692,18 @@ function generateHwpxBlob(mdText, style, imgMap) {
     if (s.startsWith("> ")) {
       const bl = []; while (i<lines.length && lines[i].trim().startsWith("> ")) { bl.push(lines[i].trim().slice(2).trim()); i++; }
       if (lastKind !== "gap") { bodyXmls.push(mkGap(false)); curY += 1000; }
-      const paras = bl.map((lt, li) => li===0 ? mkP(PS.box_in,[[CS.note_b,(stripMd(lt).startsWith("◈")?"":"◈ ")+stripMd(lt)]])
-        : (/^(?:[-·•○※]\s)/.test(lt) ? mkP(PS.box_li,parseInlineBold(CS.note,CS.note_b,lt)) : mkP(PS.box_in,[[CS.note,"  "],...parseInlineBold(CS.note,CS.note_b,lt)])));
+      const paras = bl.map((lt, li) => {
+        if (li === 0) return mkP(PS.box_in, [[CS.note_b, (stripMd(lt).startsWith("◈") ? "" : "◈ ") + stripMd(lt)]]);
+        const mb = lt.match(/^([-·•○※]\s+)(.*)$/);
+        if (mb) {
+          const mk = mb[2].trim().match(/^(?:\*\*)?(\([^)]+\))(?:\*\*)?\s*(.*)$/);
+          if (mk) return mkP(PS.box_li, [[CS.note, mb[1]], [CS.note_b, mk[1] + (mk[2] ? " " : "")], ...(mk[2] ? parseInlineBold(CS.note, CS.note_b, mk[2]) : [])]);
+          return mkP(PS.box_li, parseInlineBold(CS.note, CS.note_b, lt));
+        }
+        const mk = lt.match(/^(?:\*\*)?(\([^)]+\))(?:\*\*)?\s*(.*)$/);
+        if (mk) return mkP(PS.box_in, [[CS.note_b, mk[1] + (mk[2] ? " " : "")], ...(mk[2] ? parseInlineBold(CS.note, CS.note_b, mk[2]) : [])]);
+        return mkP(PS.box_in, parseInlineBold(CS.note, CS.note_b, lt));
+      });
       bodyXmls.push(wrapTbl(1,1,["<hp:tr>"+mkCell(0,0,BODY_W,2200,BF.box,paras,1,1,false,[220,420])+"</hp:tr>"],BODY_W,2200));
       curY += 2000 + 2200 * bl.length;
       bodyXmls.push(mkGap(false)); curY += 1000; lastKind = "gap"; continue;
