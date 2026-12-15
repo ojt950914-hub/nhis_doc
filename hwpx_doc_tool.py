@@ -1086,7 +1086,7 @@ def cmd_from_md(args):
                 continue
         m_note = re.match(r"^(?:-\s*)?※\s*(.*)$", s)
         if m_note:
-            body_xmls.append(mk_p(PS["note"], [(CS["sub"], "   ※ " + _strip_md(m_note.group(1)))]))
+            body_xmls.append(mk_p(PS["note"], [(CS["note"], "   ※ " + _strip_md(m_note.group(1)))]))
             cur_y[0] += 2340 * _est_lines(m_note.group(1), 36.0)
             last_kind = "note"
             i += 1

@@ -732,7 +732,7 @@ function generateHwpxBlob(mdText, style, imgMap) {
       }
     }
     const mn = s.match(/^(?:-\s*)?※\s*(.*)$/);
-    if (mn) { bodyXmls.push(mkP(PS.note,[[CS.sub,"   ※ "+stripMd(mn[1])]])); curY += 2340 * estLines(mn[1], 36.0); lastKind="note"; i++; continue; }
+    if (mn) { bodyXmls.push(mkP(PS.note,[[CS.note,"   ※ "+stripMd(mn[1])]])); curY += 2340 * estLines(mn[1], 36.0); lastKind="note"; i++; continue; }
     if (s.startsWith("- ")) {
       const inner = s.slice(2).trim();
       const mb = inner.match(/^\*\*(\([^)]+\))\*\*\s*(.*)$/), ms = inner.match(/^(\([^)]+\))\s*(.*)$/);
